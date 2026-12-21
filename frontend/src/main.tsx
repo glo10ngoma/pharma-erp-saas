@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { initializeDesktopFreshLaunchSession } from './auth/desktopSession';
 import { App } from './App';
 import './styles.css';
+import './ui/theme.css';
 
 initializeDesktopFreshLaunchSession();
 

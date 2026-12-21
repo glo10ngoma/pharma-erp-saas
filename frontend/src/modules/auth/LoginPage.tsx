@@ -9,6 +9,7 @@ import {
   isDesktopShellSession,
 } from '../../auth/desktopSession';
 import { landingPathForUser } from '../../auth/landing';
+import { Icon } from '../../ui/icons';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -109,41 +110,56 @@ export function LoginPage() {
 
   return (
     <div className="login-shell">
-      <form className="login-panel" onSubmit={handleSubmit}>
-        <h1>PharmaERP SaaS</h1>
-        <p className="muted">Connexion securisee a votre espace pharmacie</p>
-        {auth.offlineAuthenticated ? (
-          <p className="muted">
-            Session hors ligne restauree.
-          </p>
-        ) : null}
-        <label>
-          Email
-          <input
-            className="input"
-            placeholder="exemple@pharmacie.cd"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            type="email"
-            required
-          />
-        </label>
-        <label>
-          Mot de passe
-          <input
-            className="input"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            type="password"
-            required
-          />
-        </label>
-        {info && <p className="muted">{info}</p>}
-        {error && <p className="form-error">{error}</p>}
-        <button className="button" disabled={loading || restoring}>
-          {loading || restoring ? 'Connexion...' : 'Se connecter'}
-        </button>
-      </form>
+      <aside className="login-aside">
+        <div className="login-brand">
+          <span aria-hidden="true" className="rail-mark"><Icon name="cross" size={20} strokeWidth={2.4} /></span>
+          <strong>PharmaERP</strong>
+        </div>
+        <div className="login-pitch">
+          <h2>Chaque lot, du fournisseur au comptoir.</h2>
+          <p>Stock FEFO, caisse en dollars et en francs, assurances et créances : une seule application pour toute votre pharmacie, même quand le réseau tombe.</p>
+        </div>
+        <p className="login-foot">Conçu pour les pharmacies, dépôts et cliniques de RDC.</p>
+      </aside>
+      <div className="login-main">
+        <form className="login-panel" onSubmit={handleSubmit}>
+          <h1>Connexion</h1>
+          <p className="muted">Accédez à l’espace de votre pharmacie.</p>
+          {auth.offlineAuthenticated ? (
+            <p className="muted">
+              Session hors ligne restauree.
+            </p>
+          ) : null}
+          <label>
+            Adresse e-mail
+            <input
+              autoComplete="username"
+              className="input"
+              placeholder="exemple@pharmacie.cd"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              required
+            />
+          </label>
+          <label>
+            Mot de passe
+            <input
+              autoComplete="current-password"
+              className="input"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              type="password"
+              required
+            />
+          </label>
+          {info && <p className="muted">{info}</p>}
+          {error && <p className="form-error">{error}</p>}
+          <button className="button" disabled={loading || restoring}>
+            {loading || restoring ? 'Connexion en cours…' : 'Se connecter'}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

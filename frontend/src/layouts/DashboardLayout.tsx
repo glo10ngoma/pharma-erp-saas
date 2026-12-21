@@ -1,10 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { CommandPalette } from '../ui/CommandPalette';
+import { Icon, IconName } from '../ui/icons';
 import { canReadNotifications, readNotificationState, useGeneratedNotifications } from '../modules/notifications/notifications-data';
 
 type NavLinkItem = [to: string, label: string, permission?: string];
 type NavGroup = { title: string; icon: string; links: NavLinkItem[] };
+
+const GROUP_ICONS: Record<string, IconName> = {
+  Pilotage: 'gauge',
+  Ventes: 'cart',
+  'Admin Offline': 'wifiOff',
+  Stock: 'boxes',
+  Administration: 'settings',
+  Referentiel: 'book',
+  'Assurances & Creances': 'shield',
+  Finance: 'landmark',
+  BI: 'bars',
+  Rapports: 'file',
+  Analyses: 'trend',
+};
 
 export function DashboardLayout() {
   const navigate = useNavigate();
@@ -22,6 +38,9 @@ export function DashboardLayout() {
     logout: clearAuth,
   } = useAuth();
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+  const [collapsed, setCollapsed] = useState(localStorage.getItem('rail-collapsed') === '1');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [notificationState, setNotificationState] = useState(() => readNotificationState());
   const canSeeNotifications = canReadNotifications(permissions, currentUser?.role);
   const { notifications } = useGeneratedNotifications(notificationState, canSeeNotifications);
@@ -182,6 +201,21 @@ export function DashboardLayout() {
   }, [theme]);
 
   useEffect(() => {
+    localStorage.setItem('rail-collapsed', collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((current) => !current);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
     function refreshNotificationState() {
       setNotificationState(readNotificationState());
     }
@@ -234,44 +268,106 @@ export function DashboardLayout() {
     );
   }
 
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      links: group.links.filter(([to, , permission]) => {
+        if (to === '/notifications') return canSeeNotifications;
+        if (to === '/product-units' && currentUser?.role === 'SUPER_ADMIN') return true;
+        return !permission || permissions.includes(permission);
+      }),
+    }))
+    .filter((group) => group.links.length > 0);
+  const paletteEntries = visibleGroups.flatMap((group) =>
+    group.links.map(([to, label]) => ({ to, label, group: group.title })),
+  );
+  const currentSiteName = availableSites.find((site) => site.id === currentUser.siteId)?.name ?? 'Pharmacie';
+  const displayName = currentUser.fullName || currentUser.email || 'Utilisateur';
+  const initial = displayName.trim().charAt(0).toUpperCase();
+
+  function toggleGroup(title: string, isOpen: boolean) {
+    if (collapsed) {
+      setCollapsed(false);
+      setOpenGroups((current) => ({ ...current, [title]: true }));
+      return;
+    }
+    setOpenGroups((current) => ({ ...current, [title]: !isOpen }));
+  }
+
   return (
-    <div className="layout erp-layout">
-      <aside className="sidebar erp-sidebar">
-        <div className="brand">
-          <h2>PharmaERP</h2>
-          <span>SaaS pharmacie V1</span>
+    <div className={`layout erp-layout shell${collapsed ? ' shell-collapsed' : ''}`}>
+      <aside aria-label="Navigation principale" className="rail">
+        <div className="rail-brand">
+          <span aria-hidden="true" className="rail-mark"><Icon name="cross" size={20} strokeWidth={2.4} /></span>
+          <div className="rail-brand-text">
+            <strong>PharmaERP</strong>
+            <span>{currentSiteName}</span>
+          </div>
         </div>
-        <button className="ghost-button theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-          {theme === 'dark' ? 'Theme light' : 'Theme dark'}
+        <button aria-label="Aller à une page" className="rail-search" onClick={() => setPaletteOpen(true)} type="button">
+          <Icon name="search" size={16} />
+          <span>Aller à…</span>
+          <kbd>Ctrl K</kbd>
         </button>
-        <nav>
-          {groups.map((group) => {
-            const visibleLinks = group.links.filter(([to, , permission]) => {
-              if (to === '/notifications') return canSeeNotifications;
-              if (to === '/product-units' && currentUser?.role === 'SUPER_ADMIN') return true;
-              return !permission || permissions.includes(permission);
-            });
-            if (visibleLinks.length === 0) return null;
+        <nav className="rail-nav">
+          {visibleGroups.map((group) => {
+            const containsActive = group.links.some(([to]) => isActiveNavLink(location.pathname, to));
+            const isOpen = !collapsed && (openGroups[group.title] ?? containsActive);
             return (
-              <details className="nav-group" key={group.title} open>
-                <summary className="nav-group-title"><span>{group.icon}</span> {group.title}</summary>
-                {visibleLinks.map(([to, label]) => (
-                  <Link className={`nav-link ${isActiveNavLink(location.pathname, to) ? 'active' : ''}`} key={to} to={to}>
-                    {label}
-                  </Link>
-                ))}
-              </details>
+              <section className={`rail-group${containsActive ? ' is-active' : ''}`} key={group.title}>
+                <button
+                  aria-expanded={isOpen}
+                  className="rail-group-head"
+                  onClick={() => toggleGroup(group.title, isOpen)}
+                  title={group.title}
+                  type="button"
+                >
+                  <Icon name={GROUP_ICONS[group.title] ?? 'file'} />
+                  <span>{group.title}</span>
+                  <Icon className="rail-chevron" name="chevron" size={14} />
+                </button>
+                {isOpen && (
+                  <div className="rail-links">
+                    {group.links.map(([to, label]) => (
+                      <Link
+                        aria-current={isActiveNavLink(location.pathname, to) ? 'page' : undefined}
+                        className={`rail-link${isActiveNavLink(location.pathname, to) ? ' active' : ''}`}
+                        key={to}
+                        to={to}
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
             );
           })}
         </nav>
-        <button className="ghost-button" onClick={logout}>
-          Deconnexion
-        </button>
+        <div className="rail-foot">
+          <Link className="rail-user" title="Mon profil" to="/profile">
+            <span className="rail-avatar">{initial}</span>
+            <span className="rail-user-text">
+              <strong>{displayName}</strong>
+              <span>{currentUser.role}</span>
+            </span>
+          </Link>
+          <button
+            aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+            className="icon-button"
+            onClick={() => setCollapsed((current) => !current)}
+            title={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+            type="button"
+          >
+            <Icon name="panel" />
+          </button>
+        </div>
       </aside>
       <main className="content erp-content">
         <div className="app-topbar">
-          <div className="context-switcher" aria-label="Contexte actif">
+          <div className="topbar-context context-switcher" aria-label="Contexte actif">
             <select
+              aria-label="Organisation"
               className="input compact-select"
               disabled={availableOrganizations.length <= 1}
               value={currentUser.tenantId}
@@ -284,6 +380,7 @@ export function DashboardLayout() {
               ))}
             </select>
             <select
+              aria-label="Site"
               className="input compact-select"
               disabled={availableSites.length <= 1}
               value={currentUser.siteId ?? ''}
@@ -297,13 +394,24 @@ export function DashboardLayout() {
               ))}
             </select>
           </div>
-          <Link className="notification-bell" to="/notifications" aria-label="Notifications">
-            <svg aria-hidden="true" className="notification-bell-icon" viewBox="0 0 24 24">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-            </svg>
-            {unreadCount > 0 && <strong>{unreadCount}</strong>}
-          </Link>
+          <div className="topbar-actions">
+            <button
+              aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+              className="topbar-btn"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+              type="button"
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <Link className="notification-bell" to="/notifications" aria-label="Notifications">
+              <Icon name="bell" />
+              {unreadCount > 0 && <strong>{unreadCount}</strong>}
+            </Link>
+            <button aria-label="Se déconnecter" className="topbar-btn" onClick={logout} title="Se déconnecter" type="button">
+              <Icon name="logout" />
+            </button>
+          </div>
         </div>
         {offlineAuthenticated ? (
           <section className="card compact-card">
@@ -314,6 +422,7 @@ export function DashboardLayout() {
         ) : null}
         <Outlet />
       </main>
+      {paletteOpen && <CommandPalette entries={paletteEntries} onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }
