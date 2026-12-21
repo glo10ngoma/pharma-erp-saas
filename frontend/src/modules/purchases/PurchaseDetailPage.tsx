@@ -37,7 +37,7 @@ export function PurchaseDetailPage() {
         <div className="card toolbar">
           <div>
             <strong>{purchase.purchaseNumber}</strong>
-            <span>{purchase.supplierName} - {purchase.siteName} - {purchase.status} - {formatMoney(purchase.totalAmount, purchase.currencyCode ?? 'USD', purchase.currencySymbol)}</span>
+            <span>{purchase.supplierName} · {purchase.siteName} · {purchase.status} · {formatMoney(purchase.totalAmount, purchase.currencyCode ?? 'USD', purchase.currencySymbol)}</span>
           </div>
           <div className="table-actions">
             <Link className="ghost-button compact-button" to={`/stocks/movements?referenceType=PURCHASE&referenceId=${purchase.purchaseId ?? id}`}>

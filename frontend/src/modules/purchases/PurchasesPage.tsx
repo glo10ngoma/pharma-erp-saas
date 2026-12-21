@@ -72,6 +72,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const STATUS_LABELS: Record<string, string> = { VALIDATED: 'Validé', DRAFT: 'Brouillon', CANCELLED: 'Annulé' };
+function statusLabel(status: string) { return STATUS_LABELS[status] ?? status; }
+
 function statusBadge(status: string) {
   if (status === 'VALIDATED') return 'badge-success';
   if (status === 'DRAFT') return 'badge-warning';
@@ -550,7 +553,7 @@ export function PurchasesPage() {
                   <td>{purchase.siteName ?? '-'}</td>
                   <td>{formatDate(purchase.purchaseDate)}</td>
                   <td className="numeric-text">{formatMoney(purchase.totalAmount, purchase.currencyCode ?? 'USD', purchase.currencySymbol)}</td>
-                  <td><span className={`badge compact-badge ${statusBadge(purchase.status)}`}>{purchase.status}</span></td>
+                  <td><span className={`badge compact-badge ${statusBadge(purchase.status)}`}>{statusLabel(purchase.status)}</span></td>
                   <td><button className="ghost-button compact-button" type="button" onClick={(event) => { event.stopPropagation(); navigate(`/purchases/${purchase.purchaseId}`); }}>Voir</button></td>
                 </tr>
               ))}</tbody>
