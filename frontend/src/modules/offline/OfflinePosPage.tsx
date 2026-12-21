@@ -10,6 +10,7 @@ import {
   addOrIncrementOfflineCartItem,
   buildOfflineArticleSearchIndex,
   buildQuotaBreakdown,
+  cancelOfflineCart,
   createNewOfflineCart,
   findExactOfflineArticleMatch,
   findCounterCustomer,
@@ -45,6 +46,7 @@ import { ensureOfflineEnvironmentReady, type OfflineEnvironmentState } from './o
 import { type OfflineCart, type OfflineCustomerMembership, type OfflinePosCustomer, type OfflineSale } from './offline-types';
 import { writeOfflineSettings } from './offline-storage';
 import { useSyncEngine } from './useSyncEngine';
+import { PosCartTabs, cartTabLabel } from './PosCartTabs';
 import { PriceCheckModal } from '../sales/PriceChecksPage';
 
 type OfflinePageModel = Awaited<ReturnType<typeof getOfflineCartPageModel>>;
@@ -106,6 +108,8 @@ export function OfflinePosPage() {
   const amountReturnedUsdRef = useRef<HTMLInputElement | null>(null);
   const amountReturnedCdfRef = useRef<HTMLInputElement | null>(null);
   const noteSaveTimer = useRef<number | null>(null);
+  // montants saisis (payé / rendu) mémorisés par panier pour les retrouver en changeant d'onglet
+  const paymentDraftsRef = useRef<Record<string, { usd: string; cdf: string; retUsd: string; retCdf: string }>>({});
   const autoExactSelectionRef = useRef<string | null>(null);
   const returnedValuesAutofilledRef = useRef(false);
   const addToCartMetricsRef = useRef<Record<string, number>>({});
@@ -239,6 +243,20 @@ export function OfflinePosPage() {
       const target = event.target as HTMLElement | null;
       const isTextEntryContext = target?.tagName === 'TEXTAREA' || target?.isContentEditable;
       if (isTextEntryContext && event.key >= 'F2' && event.key <= 'F8') return;
+      if (event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (event.code === 'KeyN') {
+          event.preventDefault();
+          void handleNewDraft();
+          return;
+        }
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+        const targetCart = digit ? openCarts[Number(digit[1]) - 1] : null;
+        if (targetCart) {
+          event.preventDefault();
+          void handleSelectCart(targetCart.cartId);
+          return;
+        }
+      }
       if (event.key === 'F2') {
         event.preventDefault();
         focusAndSelect(articleInputRef.current);
@@ -279,6 +297,13 @@ export function OfflinePosPage() {
   const workstation = snapshot.workstation;
   const auth = snapshot.auth;
   const draftCounterCustomer = useMemo(() => findCounterCustomer(snapshot), [snapshot]);
+  const openCarts = useMemo(
+    () => (pageModel?.drafts ?? [])
+      .filter((draft) => draft.status !== 'CANCELLED' && draft.workstationId === cart?.workstationId)
+      .slice()
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+    [cart?.workstationId, pageModel?.drafts],
+  );
 
   const cartContext = useMemo(
     () => ({
@@ -755,13 +780,33 @@ export function OfflinePosPage() {
     }, 350);
   }
 
-  async function handleNewDraft() {
+  function rememberPaymentFields(cartId: string) {
+    paymentDraftsRef.current[cartId] = {
+      usd: amountPaidUsd,
+      cdf: amountPaidCdf,
+      retUsd: amountReturnedUsd,
+      retCdf: amountReturnedCdf,
+    };
+  }
+
+  function restorePaymentFields(cartId: string) {
+    const saved = paymentDraftsRef.current[cartId];
+    if (!saved) return;
+    setAmountPaidUsd(saved.usd);
+    setAmountPaidCdf(saved.cdf);
+    setAmountReturnedUsd(saved.retUsd);
+    setAmountReturnedCdf(saved.retCdf);
+    returnedValuesAutofilledRef.current = Boolean(saved.retUsd || saved.retCdf);
+  }
+
+  async function handleSelectCart(cartId: string) {
+    if (!cart || cartId === cart.cartId || busyAction !== null) return;
     setBusyAction('NEW');
     try {
-      const next = await createNewOfflineCart();
-      setMessage(`Nouveau brouillon ${next.offlineReference} cree localement.`);
+      rememberPaymentFields(cart.cartId);
       resetForNextSale();
-      await refresh(next.cartId);
+      const environment = await refresh(cartId, { silent: true });
+      if (environment?.pageModel?.cart.cartId === cartId) restorePaymentFields(cartId);
       setTimeout(() => articleInputRef.current?.focus(), 0);
     } catch (error) {
       setMessage(mapOfflineError(error));
@@ -769,6 +814,57 @@ export function OfflinePosPage() {
       setBusyAction(null);
     }
   }
+
+  async function handleNewDraft() {
+    if (busyAction !== null) return;
+    if (cart && cart.itemCount === 0) {
+      setMessage('Le panier courant est vide : utilisez-le pour le prochain client.');
+      focusAndSelect(articleInputRef.current);
+      return;
+    }
+    setBusyAction('NEW');
+    try {
+      if (cart) rememberPaymentFields(cart.cartId);
+      const next = await createNewOfflineCart();
+      setMessage('Nouveau panier ouvert. Le panier precedent reste en attente.');
+      resetForNextSale();
+      await refresh(next.cartId, { silent: true });
+      setTimeout(() => articleInputRef.current?.focus(), 0);
+    } catch (error) {
+      setMessage(mapOfflineError(error));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCloseCart(target: OfflineCart) {
+    if (!cart || busyAction !== null) return;
+    const position = openCarts.findIndex((entry) => entry.cartId === target.cartId);
+    const label = cartTabLabel(target, Math.max(position, 0), draftCounterCustomer?.customerId ?? null);
+    if (target.itemCount > 0 && !window.confirm(`Fermer ${label} ? Les ${target.itemCount} article(s) seront retires et le stock reserve sera libere.`)) {
+      return;
+    }
+    setBusyAction('NEW');
+    try {
+      await cancelOfflineCart(target.cartId);
+      delete paymentDraftsRef.current[target.cartId];
+      if (target.cartId === cart.cartId) {
+        resetForNextSale();
+        const environment = await refresh(null, { silent: true });
+        const nextId = environment?.pageModel?.cart.cartId;
+        if (nextId) restorePaymentFields(nextId);
+        setTimeout(() => articleInputRef.current?.focus(), 0);
+      } else {
+        await refresh(cart.cartId, { silent: true });
+      }
+      setMessage(`${label} ferme.`);
+    } catch (error) {
+      setMessage(mapOfflineError(error));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
 
   async function handleFinalizeOfflineSale() {
     if (!cart || busyAction !== null || !canFinalizeOfflineSale) {
@@ -786,6 +882,7 @@ export function OfflinePosPage() {
         note: noteDraft,
       });
       await notifyOfflineSaleQueued();
+      delete paymentDraftsRef.current[cart.cartId];
       resetForNextSale();
       flushSync(() => {
         setLastReceiptSale(result.sale);
@@ -1007,34 +1104,45 @@ export function OfflinePosPage() {
       <section className="offline-page offline-pos-page offline-pos-page-fixed">
         <OfflineNetworkBanner viewModel={viewModel} syncEngine={syncEngine} />
 
-        <section className="card offline-panel offline-pos-summary-strip">
-          <span className={`badge compact-badge ${cart.status === 'READY' ? 'badge-success' : cart.status === 'BLOCKED' ? 'badge-danger' : 'badge-warning'}`}>
-            {formatOfflineCartStatus(cart.status)}
-          </span>
-          <span className={`badge compact-badge ${saveLabel === 'ERROR' ? 'badge-danger' : saveLabel === 'SAVING' ? 'badge-warning' : 'badge-success'}`}>
-            {saveLabel === 'SAVING' ? 'Enregistrement...' : saveLabel === 'ERROR' ? 'Erreur locale' : 'Enregistre localement'}
-          </span>
-          <span className="offline-pos-summary-field">
-            <small>Vente</small>
-            <strong>{formatSaleReference(cart.offlineReference)}</strong>
-          </span>
-          <span className="offline-pos-summary-field">
-            <small>Poste</small>
-            <strong>{workstation?.workstationName ?? '-'}</strong>
-          </span>
-          <span className="offline-pos-summary-field">
-            <small>Site</small>
-            <strong>{formatSiteLabel(workstation?.siteName ?? workstation?.siteId ?? '-')}</strong>
-          </span>
-          <span className="offline-pos-summary-field">
-            <small>Devise</small>
-            <strong>{cart.currency}</strong>
-          </span>
-          <span className="offline-pos-summary-field">
-            <small>Taux local</small>
-            <strong>{settings?.exchangeRate?.rate ? `1 USD = ${Number(settings.exchangeRate.rate).toLocaleString('fr-FR')} FC` : '-'}</strong>
-          </span>
-        </section>
+        <div className="pos-top-stack">
+          <PosCartTabs
+            activeCartId={cart.cartId}
+            carts={openCarts}
+            counterCustomerId={draftCounterCustomer?.customerId ?? null}
+            disabled={busyAction !== null}
+            onClose={(target) => void handleCloseCart(target)}
+            onNew={() => void handleNewDraft()}
+            onSelect={(cartId) => void handleSelectCart(cartId)}
+          />
+          <section className="card offline-panel offline-pos-summary-strip">
+            <span className={`badge compact-badge ${cart.status === 'READY' ? 'badge-success' : cart.status === 'BLOCKED' ? 'badge-danger' : 'badge-warning'}`}>
+              {formatOfflineCartStatus(cart.status)}
+            </span>
+            <span className={`badge compact-badge ${saveLabel === 'ERROR' ? 'badge-danger' : saveLabel === 'SAVING' ? 'badge-warning' : 'badge-success'}`}>
+              {saveLabel === 'SAVING' ? 'Enregistrement...' : saveLabel === 'ERROR' ? 'Erreur locale' : 'Enregistre localement'}
+            </span>
+            <span className="offline-pos-summary-field">
+              <small>Vente</small>
+              <strong>{formatSaleReference(cart.offlineReference)}</strong>
+            </span>
+            <span className="offline-pos-summary-field">
+              <small>Poste</small>
+              <strong>{workstation?.workstationName ?? '-'}</strong>
+            </span>
+            <span className="offline-pos-summary-field">
+              <small>Site</small>
+              <strong>{formatSiteLabel(workstation?.siteName ?? workstation?.siteId ?? '-')}</strong>
+            </span>
+            <span className="offline-pos-summary-field">
+              <small>Devise</small>
+              <strong>{cart.currency}</strong>
+            </span>
+            <span className="offline-pos-summary-field">
+              <small>Taux local</small>
+              <strong>{settings?.exchangeRate?.rate ? `1 USD = ${Number(settings.exchangeRate.rate).toLocaleString('fr-FR')} FC` : '-'}</strong>
+            </span>
+          </section>
+        </div>
 
         <section className="offline-pos-grid offline-pos-grid-premium offline-pos-grid-fullscreen">
           <aside className="offline-pos-cart-column">
