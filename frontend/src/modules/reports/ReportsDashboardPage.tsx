@@ -3,15 +3,12 @@ import { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,7 +28,13 @@ import { formatMoney } from '../../utils/money';
 import { buildFefoKpis, buildFefoRiskRows, buildRotationKpis, buildRotationRows } from '../fefo/fefo-utils';
 import { canReadNotifications, readNotificationState, useGeneratedNotifications } from '../notifications/notifications-data';
 
-const chartColors = ['#0f766e', '#2563eb', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981'];
+const axisTick = { fill: 'var(--muted)', fontSize: 12 };
+const tooltipProps = {
+  contentStyle: { background: 'var(--surface-raised)', border: '1px solid var(--line-strong)', borderRadius: 8, color: 'var(--text)' },
+  cursor: { fill: 'var(--surface-soft)' },
+  labelStyle: { color: 'var(--muted)' },
+};
+const compact = (value: number) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 const moneyKeys = new Set(['totalAmount', 'patientAmount', 'insuranceAmount', 'purchaseValue', 'saleValue', 'revenue', 'estimatedCost', 'grossMargin', 'amountDue', 'amountPaid', 'balance', 'amount', 'stockValue']);
 
 type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -109,108 +112,196 @@ export function ReportsDashboardPage() {
     return <div className="card"><h1>Dashboard BI</h1><p className="form-error">Acces refuse : permission reports.dashboard requise.</p></div>;
   }
 
+  const urgent = alerts.filter((alert) => alert.tone !== 'success');
+  const cashTotal = salesTypeData.reduce((sum, entry) => sum + entry.value, 0);
+  const periodLabels: Array<[PeriodPreset, string]> = [['today', "Aujourd'hui"], ['7d', '7 jours'], ['30d', '30 jours'], ['month', 'Ce mois'], ['custom', 'Libre']];
+
   return (
-    <>
-      <section className="bi-hero">
+    <div className="dash">
+      <header className="dash-head">
         <div>
-          <span className="kpi-label">Bienvenue</span>
-          <h1>Dashboard BI</h1>
-          <p className="muted">Bonjour {currentUser?.fullName ?? currentUser?.role ?? 'Admin'} - {formatDate(today)} - Devise reporting : {kpis?.baseCurrency ?? 'USD'}</p>
+          <h1>Tableau de bord</h1>
+          <p className="muted">
+            Bonjour {currentUser?.fullName ?? currentUser?.role ?? 'Admin'}. {selectedSite?.siteName ?? 'Tous les sites'}, devise {kpis?.baseCurrency ?? 'USD'}
+            {exchangeRate.data ? `, 1 USD = ${formatMoney(exchangeRate.data.rate, 'CDF')}` : ''}.
+          </p>
         </div>
-        <div className="bi-hero-meta">
-          <div><span>Site</span><strong>{selectedSite?.siteName ?? 'Tous les sites'}</strong></div>
-          <div><span>Taux USD/CDF</span><strong>{exchangeRate.data ? `1 USD = ${formatMoney(exchangeRate.data.rate, 'CDF')}` : 'Non charge'}</strong></div>
+        <div className="dash-filters">
+          <select aria-label="Site" className="input compact-input" value={filters.siteId ?? ''} onChange={(event) => setFilters({ ...filters, siteId: event.target.value || undefined })}>
+            <option value="">Tous les sites</option>
+            {(sites.data ?? []).map((site) => <option key={site.siteId} value={site.siteId}>{site.siteName}</option>)}
+          </select>
+          <div aria-label="Periode" className="dash-segments" role="group">
+            {periodLabels.map(([value, text]) => (
+              <button aria-pressed={period === value} className={period === value ? 'is-on' : ''} key={value} onClick={() => applyPeriod(value)} type="button">{text}</button>
+            ))}
+          </div>
+          {period === 'custom' && (
+            <>
+              <input aria-label="Du" className="input compact-input" type="date" value={filters.from ?? ''} onChange={(event) => setFilters({ ...filters, from: event.target.value })} />
+              <input aria-label="Au" className="input compact-input" type="date" value={filters.to ?? ''} onChange={(event) => setFilters({ ...filters, to: event.target.value })} />
+            </>
+          )}
         </div>
-      </section>
+      </header>
 
       {reportErrors.length > 0 && <p className="form-error">{reportErrors.length} rapport(s) indisponible(s). {apiErrorMessage(reportErrors[0].error)}</p>}
 
-      <section className="card bi-filters">
-        <select className="input compact-input" value={filters.siteId ?? ''} onChange={(event) => setFilters({ ...filters, siteId: event.target.value || undefined })}>
-          <option value="">Tous les sites</option>
-          {(sites.data ?? []).map((site) => <option key={site.siteId} value={site.siteId}>{site.siteName}</option>)}
-        </select>
-        <select className="input compact-input" value={period} onChange={(event) => applyPeriod(event.target.value as PeriodPreset)}>
-          <option value="today">Aujourd'hui</option>
-          <option value="7d">7 jours</option>
-          <option value="30d">30 jours</option>
-          <option value="month">Mois en cours</option>
-          <option value="custom">Periode libre</option>
-        </select>
-        <input className="input compact-input" type="date" value={filters.from ?? ''} onChange={(event) => { setPeriod('custom'); setFilters({ ...filters, from: event.target.value }); }} />
-        <input className="input compact-input" type="date" value={filters.to ?? ''} onChange={(event) => { setPeriod('custom'); setFilters({ ...filters, to: event.target.value }); }} />
-      </section>
-
-      <section className="bi-kpi-grid">
-        {isLoadingCore ? <div className="card"><p className="loading-state">Chargement des KPIs...</p></div> : (
-          <>
-            <Kpi title="CA jour" value={formatMoney(kpis?.revenueToday ?? 0, 'USD')} />
-            <Kpi title="CA mois" value={formatMoney(kpis?.revenueMonth ?? 0, 'USD')} />
-            <Kpi title="Marge estimee" value={formatMoney(kpis?.estimatedGrossMargin ?? 0, 'USD')} />
-            <Kpi title="Valeur stock" value={formatMoney(kpis?.stockValueSale ?? 0, 'USD')} />
-            <Kpi title="Creances ouvertes" value={formatMoney(kpis?.openReceivables ?? 0, 'USD')} tone={(kpis?.openReceivables ?? 0) > 0 ? 'warning' : 'success'} />
-            <Kpi title="Caisse du jour" value={formatMoney(kpis?.totalCashPayments ?? 0, 'USD')} />
-            <Kpi title="Lots proches expiration" value={String(kpis?.expiring30DaysCount ?? fefo.kpis.expiring30)} tone={(kpis?.expiring30DaysCount ?? 0) > 0 ? 'warning' : 'success'} />
-            <Kpi title="FEFO Sante" value={`${fefo.health} %`} tone={fefo.health < 80 ? 'danger' : fefo.health < 95 ? 'warning' : 'success'} />
-            {canSeeNotifications && (
-              <Link className="card kpi-card bi-kpi bi-notification-card" to="/notifications">
-                <span className="kpi-label">Notifications</span>
-                <p className="metric small-metric">{notificationSummary.critical} critiques</p>
-                <small>{notificationSummary.warnings} avertissements</small>
-              </Link>
-            )}
-          </>
+      <section aria-label="A traiter" className="dash-todo">
+        <h2>A traiter</h2>
+        {urgent.length === 0 ? (
+          <p className="dash-todo-ok">Rien d'urgent : stock, FEFO, creances et caisse sont en ordre.</p>
+        ) : (
+          <ul>
+            {urgent.map((alert) => (
+              <li className={`dash-todo-item is-${alert.tone}`} key={alert.title}>
+                <Link to={alert.to}>
+                  <strong>{alert.value}</strong>
+                  <span>
+                    <b>{alert.title}</b>
+                    <small>{alert.message}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {canSeeNotifications && (
+          <Link className="dash-notif" to="/notifications">
+            {notificationSummary.critical} critique(s), {notificationSummary.warnings} avertissement(s) dans les notifications
+          </Link>
         )}
       </section>
 
-      <section className="bi-chart-grid">
-        <ChartCard title="CA par jour">
+      {isLoadingCore ? <div className="card"><p className="loading-state">Chargement des indicateurs...</p></div> : (
+        <section className="dash-groups">
+          <div className="dash-group">
+            <h2>Ventes</h2>
+            <p className="dash-hero">{formatMoney(kpis?.revenueToday ?? 0, 'USD')}</p>
+            <p className="dash-hero-label">chiffre d'affaires du jour</p>
+            <dl>
+              <div><dt>CA du mois</dt><dd>{formatMoney(kpis?.revenueMonth ?? 0, 'USD')}</dd></div>
+              <div><dt>Marge estimee</dt><dd>{formatMoney(kpis?.estimatedGrossMargin ?? 0, 'USD')}</dd></div>
+            </dl>
+          </div>
+          <div className="dash-group">
+            <h2>Stock</h2>
+            <p className="dash-hero">{formatMoney(kpis?.stockValueSale ?? 0, 'USD')}</p>
+            <p className="dash-hero-label">valeur de stock au prix de vente</p>
+            <dl>
+              <div><dt>Lots a moins de 30 jours</dt><dd className={(kpis?.expiring30DaysCount ?? 0) > 0 ? 'is-warning' : ''}>{kpis?.expiring30DaysCount ?? fefo.kpis.expiring30}</dd></div>
+              <div><dt>Sante FEFO</dt><dd className={fefo.health < 80 ? 'is-danger' : fefo.health < 95 ? 'is-warning' : ''}>{fefo.health} %</dd></div>
+            </dl>
+          </div>
+          <div className="dash-group">
+            <h2>Tresorerie</h2>
+            <p className="dash-hero">{formatMoney(kpis?.totalCashPayments ?? 0, 'USD')}</p>
+            <p className="dash-hero-label">encaisse en caisse sur la periode</p>
+            <dl>
+              <div><dt>Creances ouvertes</dt><dd className={(kpis?.openReceivables ?? 0) > 0 ? 'is-warning' : ''}>{formatMoney(kpis?.openReceivables ?? 0, 'USD')}</dd></div>
+            </dl>
+          </div>
+        </section>
+      )}
+
+      <section className="dash-charts dash-charts-main">
+        <ChartCard title="Chiffre d'affaires par jour">
           <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={salesByDay}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" /><YAxis /><Tooltip formatter={(value) => formatMoney(Number(value), 'USD')} /><Line type="monotone" dataKey="revenue" stroke="#0f766e" strokeWidth={3} dot={false} /></LineChart>
+            <AreaChart data={salesByDay} margin={{ left: 0, right: 8, top: 8 }}>
+              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="date" tick={axisTick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={compact} width={48} />
+              <Tooltip {...tooltipProps} formatter={(value) => [formatMoney(Number(value), 'USD'), 'CA']} />
+              <Area type="monotone" dataKey="revenue" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.12} dot={false} activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }} />
+            </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
-        <ChartCard title="Top produits vendus">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={topProductData} layout="vertical" margin={{ left: 18, right: 10 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis dataKey="name" type="category" width={120} /><Tooltip /><Bar dataKey="value" fill="#2563eb" /></BarChart>
+        <ChartCard title="Produits les plus vendus">
+          {topProductData.length === 0 ? <p className="empty-state">Aucune vente sur la periode.</p> : (
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={topProductData} layout="vertical" margin={{ left: 4, right: 12 }}>
+                <CartesianGrid stroke="var(--line)" horizontal={false} />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" tick={axisTick} tickLine={false} axisLine={false} width={120} />
+                <Tooltip {...tooltipProps} />
+                <Bar dataKey="value" fill="var(--primary)" radius={[0, 4, 4, 0]} barSize={14} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+      </section>
+
+      <section className="dash-charts dash-charts-row">
+        <ChartCard title="Lots par echeance">
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={expiryData} margin={{ left: 0, right: 8, top: 8 }}>
+              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} />
+              <YAxis allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} width={32} />
+              <Tooltip {...tooltipProps} formatter={(value) => [value, 'Lots']} />
+              <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={36}>
+                {expiryData.map((entry, index) => <Cell fill={['var(--danger)', 'var(--warning)', 'var(--accent)'][index]} key={entry.name} />)}
+              </Bar>
+            </BarChart>
           </ResponsiveContainer>
         </ChartCard>
-        <ChartCard title="Repartition ventes">
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart><Pie data={salesTypeData} dataKey="value" nameKey="name" outerRadius={90} label>{salesTypeData.map((entry, index) => <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip formatter={(value) => formatMoney(Number(value), 'USD')} /><Legend /></PieChart>
-          </ResponsiveContainer>
+        <ChartCard title="Cash et assurance">
+          {cashTotal === 0 ? <p className="empty-state">Aucune vente sur la periode.</p> : (
+            <div className="dash-split">
+              <div aria-hidden="true" className="dash-split-bar">
+                {salesTypeData.map((entry, index) => (
+                  <span className={`dash-split-seg seg-${index}`} key={entry.name} style={{ width: `${(entry.value / cashTotal) * 100}%` }} />
+                ))}
+              </div>
+              <ul>
+                {salesTypeData.map((entry, index) => (
+                  <li key={entry.name}>
+                    <i className={`dash-dot seg-${index}`} />
+                    <span>{entry.name === 'CASH' ? 'Cash' : 'Assurance'}</span>
+                    <strong>{formatMoney(entry.value, 'USD')}</strong>
+                    <small>{Math.round((entry.value / cashTotal) * 100)} %</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </ChartCard>
-        <ChartCard title="Stock a risque par expiration">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={expiryData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="value" fill="#f59e0b" /></BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Creances assurance par statut">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={receivableData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis /><Tooltip formatter={(value) => formatMoney(Number(value), 'USD')} /><Bar dataKey="value" fill="#8b5cf6" /></BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Valeur stock par categorie">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={stockCategoryData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis /><Tooltip formatter={(value) => formatMoney(Number(value), 'USD')} /><Bar dataKey="value" fill="#10b981" /></BarChart>
+        <ChartCard title="Creances par statut">
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={receivableData} margin={{ left: 0, right: 8, top: 8 }}>
+              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} />
+              <YAxis tick={axisTick} tickLine={false} axisLine={false} tickFormatter={compact} width={44} />
+              <Tooltip {...tooltipProps} formatter={(value) => [formatMoney(Number(value), 'USD'), 'Montant']} />
+              <Bar dataKey="value" fill="var(--primary)" radius={[4, 4, 0, 0]} barSize={36} />
+            </BarChart>
           </ResponsiveContainer>
         </ChartCard>
       </section>
 
-      <section className="bi-alert-grid">
-        {alerts.map((alert) => <div className={`card bi-alert bi-alert-${alert.tone}`} key={alert.title}><span>{alert.title}</span><strong>{alert.value}</strong><p>{alert.message}</p></div>)}
+      <section className="dash-charts">
+        <ChartCard title="Valeur du stock par categorie">
+          {stockCategoryData.length === 0 ? <p className="empty-state">Aucun stock valorise.</p> : (
+            <ResponsiveContainer width="100%" height={Math.max(180, stockCategoryData.length * 34)}>
+              <BarChart data={stockCategoryData} layout="vertical" margin={{ left: 4, right: 12 }}>
+                <CartesianGrid stroke="var(--line)" horizontal={false} />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={compact} />
+                <YAxis dataKey="name" type="category" tick={axisTick} tickLine={false} axisLine={false} width={150} />
+                <Tooltip {...tooltipProps} formatter={(value) => [formatMoney(Number(value), 'USD'), 'Valeur']} />
+                <Bar dataKey="value" fill="var(--primary)" radius={[0, 4, 4, 0]} barSize={14} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
       </section>
 
-      <ReportTable title="Top produits" rows={topProducts.data ?? []} />
-    </>
+      <ReportTable title="Detail des produits les plus vendus" rows={topProducts.data ?? []} />
+    </div>
   );
 }
 
-function Kpi({ title, value, tone }: { title: string; value: string; tone?: 'success' | 'warning' | 'danger' }) {
-  return <div className={`card kpi-card bi-kpi ${tone ? `bi-kpi-${tone}` : ''}`}><span className="kpi-label">{title}</span><p className="metric small-metric">{value}</p></div>;
-}
-
 function ChartCard({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="card bi-chart-card"><h2>{title}</h2><div className="bi-chart-body">{children}</div></div>;
+  return <div className="card dash-chart"><h2>{title}</h2><div>{children}</div></div>;
 }
 
 function ReportTable({ title, rows }: { title: string; rows: Array<Record<string, unknown>> }) {
@@ -284,11 +375,11 @@ function buildAlerts(kpis: any, fefoRows: any[], receivables: Array<Record<strin
   const criticalFefo = fefoRows.filter((row) => row.priority === 'EXPIRED' || row.priority === 'RED').slice(0, 3);
   const openReceivables = numberFrom(kpis?.openReceivables);
   return [
-    { title: 'Produits en rupture', value: kpis?.lowStockProductsCount ?? 0, tone: (kpis?.lowStockProductsCount ?? 0) > 0 ? 'warning' : 'success', message: 'Verifier les seuils de stock et les commandes fournisseur.' },
-    { title: 'FEFO a traiter', value: criticalFefo.length, tone: criticalFefo.length ? 'danger' : 'success', message: criticalFefo[0]?.articleName ? `Priorite : ${criticalFefo[0].articleName}` : 'Aucune urgence FEFO critique.' },
-    { title: 'Lots expires', value: kpis?.expiredLotsCount ?? 0, tone: (kpis?.expiredLotsCount ?? 0) > 0 ? 'danger' : 'success', message: 'Retirer les lots expires du flux de vente.' },
-    { title: 'Creances elevees', value: formatMoney(openReceivables, 'USD'), tone: openReceivables > 0 ? 'warning' : 'success', message: receivables.length ? 'Suivre les paiements assurances ouverts.' : 'Aucune creance ouverte significative.' },
-    { title: 'Caisse du jour', value: cash.length ? 'Active' : 'A surveiller', tone: cash.length ? 'success' : 'warning', message: cash.length ? 'Des mouvements caisse existent sur la periode.' : 'Verifier l ouverture caisse si vente comptoir.' },
+    { to: '/stocks', title: 'Produits en rupture', value: kpis?.lowStockProductsCount ?? 0, tone: (kpis?.lowStockProductsCount ?? 0) > 0 ? 'warning' : 'success', message: 'Verifier les seuils de stock et les commandes fournisseur.' },
+    { to: '/fefo/rotation', title: 'FEFO a traiter', value: criticalFefo.length, tone: criticalFefo.length ? 'danger' : 'success', message: criticalFefo[0]?.articleName ? `Priorite : ${criticalFefo[0].articleName}` : 'Aucune urgence FEFO critique.' },
+    { to: '/fefo/rotation', title: 'Lots expires', value: kpis?.expiredLotsCount ?? 0, tone: (kpis?.expiredLotsCount ?? 0) > 0 ? 'danger' : 'success', message: 'Retirer les lots expires du flux de vente.' },
+    { to: '/insurance/receivables', title: 'Creances ouvertes', value: formatMoney(openReceivables, 'USD'), tone: openReceivables > 0 ? 'warning' : 'success', message: receivables.length ? 'Suivre les paiements assurances ouverts.' : 'Aucune creance ouverte significative.' },
+    { to: '/cash', title: 'Caisse du jour', value: cash.length ? 'Active' : 'A surveiller', tone: cash.length ? 'success' : 'warning', message: cash.length ? 'Des mouvements caisse existent sur la periode.' : 'Verifier l ouverture caisse si vente comptoir.' },
   ];
 }
 
@@ -300,7 +391,22 @@ function numberFrom(...values: unknown[]) {
   return 0;
 }
 
+const COLUMN_LABELS: Record<string, string> = {
+  commercialName: 'Produit',
+  articleName: 'Produit',
+  productName: 'Produit',
+  articleCode: 'Code',
+  quantitySold: 'Quantite vendue',
+  quantity: 'Quantite',
+  totalQuantity: 'Quantite',
+  totalAmount: 'Montant',
+  revenue: "Chiffre d'affaires",
+  grossMargin: 'Marge',
+  categoryName: 'Categorie',
+};
+
 function label(value: string) {
+  if (COLUMN_LABELS[value]) return COLUMN_LABELS[value];
   return value.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 }
 
