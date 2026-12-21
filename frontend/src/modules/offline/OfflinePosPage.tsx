@@ -767,6 +767,7 @@ export function OfflinePosPage() {
     setSaveLabel('SAVING');
     if (noteSaveTimer.current) window.clearTimeout(noteSaveTimer.current);
     noteSaveTimer.current = window.setTimeout(async () => {
+      noteSaveTimer.current = null;
       setBusyAction('NOTE');
       try {
         await setOfflineCartNote(cart.cartId, value);
@@ -799,20 +800,51 @@ export function OfflinePosPage() {
     returnedValuesAutofilledRef.current = Boolean(saved.retUsd || saved.retCdf);
   }
 
+  /** Active un panier déjà en mémoire : aucune relecture de la base locale, le changement est instantané. */
+  function applyActiveCart(
+    nextCart: OfflineCart,
+    changes?: { drafts?: OfflineCart[]; reservations?: OfflinePageModel['reservations'] },
+  ) {
+    resetForNextSale();
+    setPageModel((current) => {
+      if (!current) return current;
+      const reservations = changes?.reservations ?? current.reservations;
+      return {
+        ...current,
+        cart: nextCart,
+        drafts: changes?.drafts ?? current.drafts,
+        reservations,
+        quotaBreakdown: buildQuotaBreakdown(snapshot, reservations, nextCart.cartId),
+      };
+    });
+    setNoteDraft(nextCart.note ?? '');
+    setSaveLabel('SAVED');
+    restorePaymentFields(nextCart.cartId);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('draft', nextCart.cartId);
+    setSearchParams(nextParams, { replace: true });
+    setTimeout(() => articleInputRef.current?.focus(), 0);
+  }
+
+  async function flushPendingNote() {
+    if (!cart || !noteSaveTimer.current) return;
+    window.clearTimeout(noteSaveTimer.current);
+    noteSaveTimer.current = null;
+    await setOfflineCartNote(cart.cartId, noteDraft);
+  }
+
   async function handleSelectCart(cartId: string) {
     if (!cart || cartId === cart.cartId || busyAction !== null) return;
-    setBusyAction('NEW');
+    const target = openCarts.find((entry) => entry.cartId === cartId);
+    if (!target) return;
     try {
-      rememberPaymentFields(cart.cartId);
-      resetForNextSale();
-      const environment = await refresh(cartId, { silent: true });
-      if (environment?.pageModel?.cart.cartId === cartId) restorePaymentFields(cartId);
-      setTimeout(() => articleInputRef.current?.focus(), 0);
+      await flushPendingNote();
     } catch (error) {
       setMessage(mapOfflineError(error));
-    } finally {
-      setBusyAction(null);
+      return;
     }
+    rememberPaymentFields(cart.cartId);
+    applyActiveCart(target);
   }
 
   async function handleNewDraft() {
@@ -824,12 +856,11 @@ export function OfflinePosPage() {
     }
     setBusyAction('NEW');
     try {
+      await flushPendingNote();
       if (cart) rememberPaymentFields(cart.cartId);
       const next = await createNewOfflineCart();
       setMessage('Nouveau panier ouvert. Le panier precedent reste en attente.');
-      resetForNextSale();
-      await refresh(next.cartId, { silent: true });
-      setTimeout(() => articleInputRef.current?.focus(), 0);
+      applyActiveCart(next, { drafts: [next, ...(pageModel?.drafts ?? [])] });
     } catch (error) {
       setMessage(mapOfflineError(error));
     } finally {
@@ -838,7 +869,7 @@ export function OfflinePosPage() {
   }
 
   async function handleCloseCart(target: OfflineCart) {
-    if (!cart || busyAction !== null) return;
+    if (!cart || !pageModel || busyAction !== null) return;
     const position = openCarts.findIndex((entry) => entry.cartId === target.cartId);
     const label = cartTabLabel(target, Math.max(position, 0), draftCounterCustomer?.customerId ?? null);
     if (target.itemCount > 0 && !window.confirm(`Fermer ${label} ? Les ${target.itemCount} article(s) seront retires et le stock reserve sera libere.`)) {
@@ -846,16 +877,27 @@ export function OfflinePosPage() {
     }
     setBusyAction('NEW');
     try {
+      if (target.cartId !== cart.cartId) await flushPendingNote();
       await cancelOfflineCart(target.cartId);
       delete paymentDraftsRef.current[target.cartId];
-      if (target.cartId === cart.cartId) {
-        resetForNextSale();
-        const environment = await refresh(null, { silent: true });
-        const nextId = environment?.pageModel?.cart.cartId;
-        if (nextId) restorePaymentFields(nextId);
-        setTimeout(() => articleInputRef.current?.focus(), 0);
+      let drafts = pageModel.drafts.filter((draft) => draft.cartId !== target.cartId);
+      const reservations = pageModel.reservations.filter((entry) => entry.cartId !== target.cartId);
+      if (target.cartId !== cart.cartId) {
+        // on reste sur le panier actif, seul l'onglet disparait
+        setPageModel((current) => current ? {
+          ...current,
+          drafts,
+          reservations,
+          quotaBreakdown: buildQuotaBreakdown(snapshot, reservations, cart.cartId),
+        } : current);
       } else {
-        await refresh(cart.cartId, { silent: true });
+        const remaining = openCarts.filter((entry) => entry.cartId !== target.cartId);
+        let nextActive: OfflineCart | undefined = remaining[Math.max(position - 1, 0)];
+        if (!nextActive) {
+          nextActive = await createNewOfflineCart();
+          drafts = [nextActive, ...drafts];
+        }
+        applyActiveCart(nextActive, { drafts, reservations });
       }
       setMessage(`${label} ferme.`);
     } catch (error) {
@@ -864,7 +906,6 @@ export function OfflinePosPage() {
       setBusyAction(null);
     }
   }
-
 
   async function handleFinalizeOfflineSale() {
     if (!cart || busyAction !== null || !canFinalizeOfflineSale) {
