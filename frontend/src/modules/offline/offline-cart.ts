@@ -882,6 +882,8 @@ export function buildQuotaBreakdown(
 }
 
 function validateOfflineCart(cart: OfflineCart, context: OfflineCartContext): OfflineCart {
+  // un panier annule reste annule : on ne recalcule pas son statut
+  if (cart.status === 'CANCELLED') return cart;
   const reasons = new Set<string>();
   const articleMap = new Map(context.snapshot.articles.map((item) => [item.articleId, item]));
   const lotMap = new Map(context.snapshot.lots.map((item) => [item.lotId, item]));
