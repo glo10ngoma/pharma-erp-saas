@@ -1180,3 +1180,39 @@ button, input, select, textarea {
 }
 .purchase-totals .form-summary span { color: var(--muted); font-size: .78rem; font-weight: 600; }
 .purchase-totals .form-summary strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Inventaires ---------- */
+.erp-content .inventory-filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.6fr) repeat(3, minmax(150px, 220px)) auto;
+  align-items: center;
+  gap: 10px;
+}
+.erp-content .inventory-filters .input { max-width: none; width: 100%; }
+.inventory-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.inventory-summary .form-summary {
+  align-items: flex-start;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 68px;
+  padding: 10px 14px;
+}
+.inventory-summary .form-summary span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.inventory-summary .form-summary strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; text-align: left; align-self: flex-start; }
+.inventory-count-table td { vertical-align: middle; }
+.inventory-count-table td .muted { display: inline; margin: 0; padding: 0; }
+.inventories-table td.quantity-cell, .inventories-table th:nth-child(n+5):nth-child(-n+8) { font-variant-numeric: tabular-nums; }
+
+/* Dernière cellule des tableaux : reste une vraie cellule (sinon la ligne se décale) */
+.erp-content .data-table td:last-child { display: table-cell; vertical-align: middle; white-space: nowrap; }
+.erp-content .data-table td:last-child > * + * { margin-left: 6px; }

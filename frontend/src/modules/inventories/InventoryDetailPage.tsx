@@ -504,7 +504,7 @@ export function InventoryDetailPage() {
       <section className="inventory-sticky-header">
         <div><span>Numero</span><strong>{current.inventoryNumber}</strong></div>
         <div><span>Site</span><strong>{current.siteName ?? '-'}</strong></div>
-        <div><span>Statut</span><strong><span className={`badge compact-badge ${inventoryStatusClass(current.status)}`}>{current.status}</span></strong></div>
+        <div><span>Statut</span><strong><span className={`badge compact-badge ${inventoryStatusClass(current.status)}`}>{INVENTORY_STATUS_LABELS[current.status] ?? current.status}</span></strong></div>
         <div><span>Date</span><strong>{formatDate(current.inventoryDate)}</strong></div>
         <div><span>Saisies</span><strong>{countedCount} / {effectiveRows.length}</strong></div>
         <div><span>Progression</span><strong>{progressPercent}%</strong></div>
@@ -991,6 +991,8 @@ function inventoryLineRows(items: InventoryItem[]) {
     ]),
   ];
 }
+
+const INVENTORY_STATUS_LABELS: Record<string, string> = { DRAFT: 'Brouillon', IN_PROGRESS: 'En cours', CLOSED: 'Clôturé', VALIDATED: 'Validé' };
 
 function inventoryStatusClass(status: string) {
   if (status === 'VALIDATED') return 'badge-success';

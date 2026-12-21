@@ -9,7 +9,6 @@ import { inventoriesService, Inventory } from '../../services/inventories.servic
 import { sitesService } from '../../services/sites.service';
 import { formatDate, fileDateStamp } from '../../utils/date';
 import { downloadCsv, downloadJson, downloadXlsx } from '../../utils/export';
-import { formatMoney } from '../../utils/money';
 
 type StatusFilter = 'ALL' | 'DRAFT' | 'IN_PROGRESS' | 'CLOSED' | 'VALIDATED';
 
@@ -109,10 +108,10 @@ export function InventoriesPage() {
         <SearchBox value={search} onChange={setSearch} placeholder="Rechercher numero, site, statut, date ou commentaire..." />
         <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
           <option value="ALL">Tous statuts</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="IN_PROGRESS">IN_PROGRESS</option>
-          <option value="CLOSED">CLOSED</option>
-          <option value="VALIDATED">VALIDATED</option>
+          <option value="DRAFT">Brouillon</option>
+          <option value="IN_PROGRESS">En cours</option>
+          <option value="CLOSED">Clôturé</option>
+          <option value="VALIDATED">Validé</option>
         </select>
         <select className="input" value={siteFilter} onChange={(event) => setSiteFilter(event.target.value)}>
           <option value="">Tous sites</option>
@@ -136,17 +135,17 @@ export function InventoriesPage() {
         {query.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucun inventaire trouve.</p> : (
           <div className="table-wrap">
             <table className="data-table inventories-table">
-              <thead><tr><th>Numero</th><th>Site</th><th>Date</th><th>Statut</th><th>Lignes</th><th>Ecarts +</th><th>Ecarts -</th><th>Valeur ecart</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Numero</th><th>Site</th><th>Date</th><th>Statut</th><th>Lignes</th><th>Écarts +</th><th>Écarts −</th><th>Écart net</th><th>Actions</th></tr></thead>
               <tbody>{rows.map((inventory) => (
                 <tr className="clickable-row inventories-row" key={inventory.inventoryId}>
                   <td><strong>{inventory.inventoryNumber}</strong></td>
                   <td>{inventory.siteName ?? '-'}</td>
                   <td>{formatDate(inventory.inventoryDate)}</td>
-                  <td><span className={`badge compact-badge ${inventoryStatusClass(inventory.status)}`}>{inventory.status}</span></td>
+                  <td><span className={`badge compact-badge ${inventoryStatusClass(inventory.status)}`}>{STATUS_LABELS[inventory.status] ?? inventory.status}</span></td>
                   <td className="quantity-cell">{inventory.lineCount}</td>
                   <td className="quantity-cell">{formatQuantity(inventory.gainQty)}</td>
                   <td className="quantity-cell">{formatQuantity(inventory.lossQty)}</td>
-                  <td className="numeric-text">{formatMoney(inventory.varianceValue, 'USD')}</td>
+                  <td className="quantity-cell">{formatQuantity(inventory.varianceValue)}</td>
                   <td><Link className="ghost-button compact-button" to={`/inventories/${inventory.inventoryId}`}>Voir</Link></td>
                 </tr>
               ))}</tbody>
@@ -171,6 +170,8 @@ function toSummary(inventory: Inventory): InventorySummary {
   };
 }
 
+const STATUS_LABELS: Record<string, string> = { DRAFT: 'Brouillon', IN_PROGRESS: 'En cours', CLOSED: 'Clôturé', VALIDATED: 'Validé' };
+
 function inventoryStatusClass(status: string) {
   if (status === 'VALIDATED') return 'badge-success';
   if (status === 'CLOSED') return 'badge-info';
@@ -185,8 +186,8 @@ function formatQuantity(value: number) {
 
 function inventoryExportRows(rows: InventorySummary[]) {
   return [
-    ['Numero', 'Site', 'Date', 'Statut', 'Lignes', 'Ecarts +', 'Ecarts -', 'Valeur ecart'],
-    ...rows.map((row) => [row.inventoryNumber, row.siteName ?? '-', formatDate(row.inventoryDate), row.status, row.lineCount, row.gainQty, row.lossQty, formatMoney(row.varianceValue, 'USD')]),
+    ['Numero', 'Site', 'Date', 'Statut', 'Lignes', 'Ecarts +', 'Ecarts -', 'Ecart net'],
+    ...rows.map((row) => [row.inventoryNumber, row.siteName ?? '-', formatDate(row.inventoryDate), row.status, row.lineCount, row.gainQty, row.lossQty, formatQuantity(row.varianceValue)]),
   ];
 }
 
@@ -199,6 +200,6 @@ function inventoryExportObject(row: InventorySummary) {
     lignes: row.lineCount,
     ecartsPlus: row.gainQty,
     ecartsMoins: row.lossQty,
-    valeurEcart: formatMoney(row.varianceValue, 'USD'),
+    ecartNet: formatQuantity(row.varianceValue),
   };
 }
