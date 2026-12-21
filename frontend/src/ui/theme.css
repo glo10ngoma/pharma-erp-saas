@@ -120,8 +120,6 @@ button, input, select, textarea {
 
 /* ---------- Conteneurs ---------- */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius-box);
   box-shadow: var(--shadow);
 }
@@ -149,17 +147,17 @@ button, input, select, textarea {
   border-radius: var(--radius-control);
   font-weight: 650;
   min-height: 38px;
-  padding: 8px 14px;
   transition: background-color .12s ease, border-color .12s ease;
 }
 
-.button {
+/* spécificité nulle : les variantes (POS, hors ligne, danger...) gardent leurs couleurs */
+:where(.button) {
   background: var(--primary);
   border: 1px solid var(--primary);
   color: var(--on-primary);
 }
 
-.button:hover:not(:disabled) {
+:where(.button:hover:not(:disabled)) {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
 }
@@ -168,37 +166,9 @@ button, input, select, textarea {
   opacity: .5;
 }
 
-.content .ghost-button,
-[data-theme='dark'] .content .ghost-button {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  margin-top: 0;
-  width: auto;
-}
-
-.content .ghost-button:hover:not(:disabled),
-[data-theme='dark'] .content .ghost-button:hover:not(:disabled) {
-  background: var(--surface-soft);
-  border-color: var(--primary);
-  color: var(--text);
-}
-
-.content .ghost-button:disabled,
-[data-theme='dark'] .content .ghost-button:disabled {
-  background: var(--bg);
-  border-color: var(--line);
-  color: var(--muted);
-  opacity: .7;
-}
-
 /* ---------- Champs ---------- */
-.input,
-[data-theme='dark'] .input {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
+.input {
   border-radius: var(--radius-control);
-  color: var(--text);
   min-height: 38px;
   padding: 8px 11px;
 }
@@ -817,4 +787,9 @@ button, input, select, textarea {
   font-size: 1.75rem;
   font-weight: 650;
   letter-spacing: -.02em;
+}
+
+/* contraste des boutons principaux en mode sombre (vert clair => texte foncé) */
+[data-theme='dark'] .button:not([class*='danger']):not([class*='offline']):not([class*='pos-']) {
+  color: var(--on-primary);
 }
