@@ -1216,3 +1216,15 @@ button, input, select, textarea {
 /* Dernière cellule des tableaux : reste une vraie cellule (sinon la ligne se décale) */
 .erp-content .data-table td:last-child { display: table-cell; vertical-align: middle; white-space: nowrap; }
 .erp-content .data-table td:last-child > * + * { margin-left: 6px; }
+
+/* ---------- Référentiel (Articles, Fournisseurs, Clients) ---------- */
+.reference-heading { align-items: flex-end; margin-bottom: 14px; }
+.reference-heading h1 { margin: 0; font-size: 1.5rem; }
+.reference-heading p { margin: 2px 0 0; }
+.reference-summary-grid { grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.reference-summary-card { min-height: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.reference-summary-card .metric { font-size: 1.4rem; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.reference-summary-card .kpi-label { font-size: .78rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.articles-table td:nth-child(5), .articles-table td:nth-child(6), .articles-table td:nth-child(7) { color: var(--muted); }
+.reference-summary-grid .reference-summary-card.kpi-card { min-height: 0; padding: 10px 14px; }
+.table-wrap, .reference-table-wrap { border-color: var(--line); }

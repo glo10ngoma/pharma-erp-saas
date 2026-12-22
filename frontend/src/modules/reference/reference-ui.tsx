@@ -60,7 +60,7 @@ export function ReferenceSummary({
       <div className="card kpi-card reference-summary-card"><span className="kpi-label">Total</span><p className="metric small-metric">{total}</p></div>
       <div className="card kpi-card reference-summary-card"><span className="kpi-label">Actifs</span><p className="metric small-metric">{active ?? total}</p></div>
       <div className="card kpi-card reference-summary-card"><span className="kpi-label">Inactifs</span><p className="metric small-metric">{inactive ?? 0}</p></div>
-      <div className="card kpi-card reference-summary-card"><span className="kpi-label">Filtres</span><p className="metric small-metric">{filtered ?? total}</p></div>
+      <div className="card kpi-card reference-summary-card"><span className="kpi-label">Résultats</span><p className="metric small-metric">{filtered ?? total}</p></div>
     </div>
   );
 }

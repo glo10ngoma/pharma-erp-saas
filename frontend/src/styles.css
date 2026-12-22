@@ -1594,7 +1594,7 @@ details.nav-group .nav-link {
 
 .inventory-print-table th,
 .inventory-print-table td {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-strong);
   font-size: .8rem;
   padding: 6px 7px;
   text-align: left;
@@ -3313,7 +3313,7 @@ details.nav-group .nav-link {
 
 .pos-header-action {
   background: #fff;
-  border: 1px solid #b7c7c3;
+  border: 1px solid var(--line-strong);
   color: var(--text);
   font-weight: 900;
   min-width: 0;
@@ -3833,7 +3833,7 @@ details.nav-group .nav-link {
 
 .pos-checkout-actions .pos-secondary-action {
   background: #fff;
-  border: 1px solid #b7c7c3;
+  border: 1px solid var(--line-strong);
   color: var(--text);
   margin-top: 0;
   min-width: 0;
@@ -7449,7 +7449,7 @@ details.nav-group .nav-link {
 
 .offline-sidebar {
   background: #f2f4f6;
-  border-right: 1px solid #d8e1dc;
+  border-right: 1px solid var(--line);
   display: grid;
   gap: 18px;
   grid-auto-rows: max-content;
@@ -7745,7 +7745,7 @@ details.nav-group .nav-link {
 }
 
 .offline-pos-summary-field {
-  border-left: 1px solid #e6ece8;
+  border-left: 1px solid var(--line);
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -7929,7 +7929,7 @@ details.nav-group .nav-link {
 
 .offline-cart-footer {
   align-items: end;
-  border-top: 1px solid #e6ece8;
+  border-top: 1px solid var(--line);
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7972,7 +7972,7 @@ details.nav-group .nav-link {
 }
 
 .offline-payment-readonly {
-  border-top: 1px solid #e6ece8;
+  border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -10403,7 +10403,7 @@ details.nav-group .nav-link {
 .erp-content .cash-subnav {
   align-items: center;
   background: #f8fbfa;
-  border: 1px solid #dfeae6;
+  border: 1px solid var(--line);
   border-radius: 8px;
   display: flex;
   gap: 4px;
@@ -10437,7 +10437,7 @@ details.nav-group .nav-link {
 }
 
 .erp-content .table-wrap {
-  border: 1px solid #e4ece8;
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow: auto;
 }
@@ -10487,7 +10487,7 @@ details.nav-group .nav-link {
 
 .erp-content .sales-list-context {
   align-items: center;
-  border-bottom: 1px solid #e3ece8;
+  border-bottom: 1px solid var(--line);
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -10564,7 +10564,7 @@ details.nav-group .nav-link {
 
 .erp-content .bi-hero-meta div {
   background: var(--surface-soft);
-  border: 1px solid #e0ebe7;
+  border: 1px solid var(--line);
   border-radius: 8px;
   display: grid;
   gap: 3px;
@@ -10696,7 +10696,7 @@ details.nav-group .nav-link {
 
 .erp-content .profile-meta span {
   background: #eef7f3;
-  border: 1px solid #d6e8e0;
+  border: 1px solid var(--line);
   border-radius: 999px;
   color: #25634f;
   font-size: .75rem;
