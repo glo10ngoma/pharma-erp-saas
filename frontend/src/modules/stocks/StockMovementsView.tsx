@@ -161,7 +161,7 @@ export function StockMovementsView() {
           <p className="metric small-metric">{summary?.movementCount ?? 0}</p>
         </div>
         <div className="card kpi-card">
-          <span className="kpi-label">Entrees</span>
+          <span className="kpi-label">Entrées</span>
           <p className="metric small-metric">{summary?.entryCount ?? 0}</p>
         </div>
         <div className="card kpi-card">

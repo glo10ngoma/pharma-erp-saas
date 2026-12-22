@@ -14,7 +14,7 @@ export function StocksPage() {
       <div className="toolbar">
         <div>
           <h1>Stocks</h1>
-          <p className="muted">Stock actuel, historique des mouvements et consultation a date, en lecture seule.</p>
+          <p className="muted">Stock actuel, historique des mouvements et consultation à date, en lecture seule.</p>
         </div>
       </div>
 
@@ -28,7 +28,7 @@ export function StocksPage() {
           </Link>
         )}
         <Link className={`stocks-subnav-link ${mode === 'as-of' ? 'is-active' : ''}`} to="/stocks/as-of">
-          Stock a date
+          Stock à date
         </Link>
       </nav>
 

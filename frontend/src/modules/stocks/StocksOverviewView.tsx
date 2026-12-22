@@ -146,7 +146,7 @@ export function StocksOverviewView({ mode }: { mode: 'current' | 'as-of' }) {
   const errorMessage = !error
     ? 'Impossible de charger les stocks pour le moment.'
     : snapshotMovements.error
-      ? `Impossible de charger le stock a date : ${apiErrorMessage(snapshotMovements.error)}`
+      ? `Impossible de charger le stock à date : ${apiErrorMessage(snapshotMovements.error)}`
       : apiErrorMessage(error);
 
   function retry() {
@@ -173,11 +173,11 @@ export function StocksOverviewView({ mode }: { mode: 'current' | 'as-of' }) {
       <div className="stock-snapshot-banner card compact-card">
         <strong>{isSnapshot ? `Stock theorique au ${formatDate(stockDate)}` : 'Stock actuel'}</strong>
         {isSnapshot ? (
-          <span>Le stock a date est reconstruit a partir des mouvements disponibles, sans modifier les tables de stock.</span>
+          <span>Le stock à date est reconstruit à partir des mouvements disponibles, sans modifier les tables de stock.</span>
         ) : (
           <span>
             {summary.data
-              ? `${summary.data.total} lignes source cote serveur, page ${summary.data.page}/${summary.data.totalPages}.`
+              ? `${summary.data.total} lignes source côté serveur, page ${summary.data.page}/${summary.data.totalPages}.`
               : 'Resume charge depuis une vue paginee cote serveur.'}
           </span>
         )}
@@ -222,7 +222,7 @@ export function StocksOverviewView({ mode }: { mode: 'current' | 'as-of' }) {
 
       {(isSnapshot ? snapshotMovements.data : summary.data) && (
         <div className="stocks-table-meta">
-          <span>{isSnapshot ? `${snapshotMovements.data?.total ?? 0} lignes a date` : `${summary.data?.total ?? 0} lignes`}</span>
+          <span>{isSnapshot ? `${snapshotMovements.data?.total ?? 0} lignes à date` : `${summary.data?.total ?? 0} lignes`}</span>
           {isRefreshing && <span className="muted">Mise a jour...</span>}
         </div>
       )}
@@ -236,11 +236,11 @@ export function StocksOverviewView({ mode }: { mode: 'current' | 'as-of' }) {
             <button className="ghost-button compact-button" type="button" onClick={retry}>Reessayer</button>
           </div>
         ) : visibleRows.length === 0 ? (
-          <p className="empty-state">{isSnapshot ? 'Aucun stock a date trouve pour ces filtres.' : 'Aucun stock trouve. Ajustez la recherche ou les filtres.'}</p>
+          <p className="empty-state">{isSnapshot ? 'Aucun stock à date trouvé pour ces filtres.' : 'Aucun stock trouvé. Ajustez la recherche ou les filtres.'}</p>
         ) : (
           <div className="table-wrap">
             <table className="data-table stocks-table">
-              <thead><tr><th>Article</th><th>Site</th><th>Disponible</th><th>Reserve</th><th>Total</th><th>Stock min</th><th>Statut</th><th>Valeur achat</th><th>Valeur vente</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Article</th><th>Site</th><th>Disponible</th><th>Réservé</th><th>Total</th><th>Stock min</th><th>Statut</th><th>Valeur achat</th><th>Valeur vente</th><th>Actions</th></tr></thead>
               <tbody>{visibleRows.map((row) => (
                 <tr className="clickable-row stocks-row" key={row.key} onClick={() => setSelectedKey(row.key)}>
                   <td className="stocks-cell"><strong>{row.articleName}</strong><small>{row.articleCode}{row.dci ? ` - ${row.dci}` : ''}</small></td>
@@ -358,7 +358,7 @@ function StockDetailPanel({ row, isSnapshot, stockDate }: { row: StockRow; isSna
         <div><span>Article</span><strong>{row.articleName}</strong></div>
         <div><span>Site</span><strong>{row.siteName}</strong></div>
         <div><span>Disponible</span><strong>{formatQuantity(row.quantityAvailable)}</strong></div>
-        <div><span>Reserve</span><strong>{formatQuantity(row.quantityReserved)}</strong></div>
+        <div><span>Réservé</span><strong>{formatQuantity(row.quantityReserved)}</strong></div>
         <div><span>Stock min</span><strong>{formatQuantity(row.stockMin)}</strong></div>
         <div><span>Lots disponibles</span><strong>{row.lots.filter((lot) => lot.quantityAvailable > 0).length}</strong></div>
         <div><span>Lots proches expiration</span><strong>{nearExpiry.length}</strong></div>
@@ -373,7 +373,7 @@ function StockDetailPanel({ row, isSnapshot, stockDate }: { row: StockRow; isSna
       <h3>Lots</h3>
       <div className="table-wrap">
         <table className="data-table stocks-detail-table">
-          <thead><tr><th>Lot</th><th>Expiration</th><th>Disponible</th><th>Reserve</th><th>PA</th><th>PV</th><th>Mouvements</th></tr></thead>
+          <thead><tr><th>Lot</th><th>Expiration</th><th>Disponible</th><th>Réservé</th><th>PA</th><th>PV</th><th>Mouvements</th></tr></thead>
           <tbody>{row.lots.length === 0 ? <tr><td colSpan={7}>Aucun lot disponible.</td></tr> : row.lots.map((lot) => (
             <tr key={lot.lotId}>
               <td>{lot.lotNumber}</td>
@@ -435,7 +435,7 @@ function toCurrentStockRow(row: StockSummary): StockRow {
 
 function stockStatus(row: Pick<StockRow, 'quantityAvailable' | 'quantityReserved' | 'stockMin'>) {
   if (row.quantityAvailable <= 0) return { label: 'Rupture', className: 'badge-danger' };
-  if (row.quantityReserved > 0) return { label: 'Reserve', className: 'badge-info' };
+  if (row.quantityReserved > 0) return { label: 'Réservé', className: 'badge-info' };
   if (row.quantityAvailable <= row.stockMin) return { label: 'Stock faible', className: 'badge-warning' };
   return { label: 'Disponible', className: 'badge-success' };
 }
@@ -450,7 +450,7 @@ function stockStatusClass(quantityAvailable: number, quantityReserved: number, s
 
 function mapStatusLabel(statusCode: StockSummary['statusCode']) {
   if (statusCode === 'OUT') return 'Rupture';
-  if (statusCode === 'RESERVED') return 'Reserve';
+  if (statusCode === 'RESERVED') return 'Réservé';
   if (statusCode === 'LOW') return 'Stock faible';
   return 'Disponible';
 }

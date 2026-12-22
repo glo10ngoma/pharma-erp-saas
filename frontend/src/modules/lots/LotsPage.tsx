@@ -73,7 +73,7 @@ export function LotsPage() {
       <div className="toolbar">
         <div>
           <h1>Lots</h1>
-          <p className="muted">Suivi des lots, peremptions, disponibilites et blocages FEFO.</p>
+          <p className="muted">Suivi des lots, péremptions, disponibilités et blocages FEFO.</p>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export function LotsPage() {
           <div className="table-wrap">
             <table className="data-table lots-table">
               <thead>
-                <tr><th>Lot</th><th>Article</th><th>Site</th><th>Expiration</th><th>Qte initiale</th><th>Qte dispo</th><th>Prix achat</th><th>Prix vente</th><th>Statut</th><th>Actions</th></tr>
+                <tr><th>Lot</th><th>Article</th><th>Site</th><th>Expiration</th><th>Qté initiale</th><th>Qté dispo</th><th>Prix achat</th><th>Prix vente</th><th>Statut</th><th>Actions</th></tr>
               </thead>
               <tbody>{rows.map((lot) => (
                 <tr className="clickable-row lots-row" key={lot.lotId} onClick={() => setSelectedLotId(lot.lotId)}>
@@ -151,8 +151,8 @@ function LotDetail({ lot, stocks, movements }: { lot: LotView; stocks: Stock[]; 
         <div><span>Article</span><strong>{lot.commercialName ?? lot.articleCode ?? '-'}</strong></div>
         <div><span>Site</span><strong>{lot.siteNames}</strong></div>
         <div><span>Expiration</span><strong>{formatDate(lot.expiryDate)}</strong></div>
-        <div><span>Qte initiale</span><strong>{lot.quantityInitial}</strong></div>
-        <div><span>Qte disponible</span><strong>{lot.quantityAvailable}</strong></div>
+        <div><span>Qté initiale</span><strong>{lot.quantityInitial}</strong></div>
+        <div><span>Qté disponible</span><strong>{lot.quantityAvailable}</strong></div>
         <div><span>Prix achat</span><strong>{formatMoney(lot.purchasePrice, lot.currencyCode ?? 'USD', lot.currencySymbol)}</strong></div>
         <div><span>Prix vente</span><strong>{formatMoney(lot.sellingPrice, lot.currencyCode ?? 'USD', lot.currencySymbol)}</strong></div>
         <div><span>Statut</span><strong><span className={`badge compact-badge ${lot.statusClass}`}>{lot.statusLabel}</span></strong></div>

@@ -1228,3 +1228,22 @@ button, input, select, textarea {
 .articles-table td:nth-child(5), .articles-table td:nth-child(6), .articles-table td:nth-child(7) { color: var(--muted); }
 .reference-summary-grid .reference-summary-card.kpi-card { min-height: 0; padding: 10px 14px; }
 .table-wrap, .reference-table-wrap { border-color: var(--line); }
+
+/* ---------- Sous-navigations (Stocks, Caisse, Ventes) et tuiles de Stocks ---------- */
+.erp-content .stocks-subnav,
+.erp-content .cash-subnav,
+.erp-content .sales-module-nav { background: var(--surface-soft); border-color: var(--line); }
+.erp-content .stocks-subnav-link,
+.erp-content .cash-subnav-link,
+.erp-content .sales-module-nav-link { color: var(--muted); background: transparent; border: 1px solid transparent; }
+.erp-content .stocks-subnav-link:hover,
+.erp-content .cash-subnav-link:hover,
+.erp-content .sales-module-nav-link:hover { color: var(--text); background: var(--surface); border-color: var(--line); }
+.erp-content .stocks-subnav-link.is-active,
+.erp-content .stocks-subnav-link.active,
+.erp-content .cash-subnav-link.active,
+.erp-content .sales-module-nav-link.active { background: var(--surface); color: var(--primary); border-color: var(--primary); box-shadow: none; }
+.stock-kpis .kpi-card { min-height: 0; padding: 10px 14px; gap: 4px; }
+.stock-kpis { gap: 10px; }
+.stock-kpis .metric { font-size: 1.4rem; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.stock-kpis .kpi-label { font-size: .78rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
