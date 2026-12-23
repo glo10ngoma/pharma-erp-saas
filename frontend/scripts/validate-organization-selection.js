@@ -30,15 +30,15 @@ async function run() {
   const states = [];
   const hooks = { ...React, useEffect: (fn) => effects.push(fn), useRef: (value) => ({current:value}), useState: (value) => [value, next => states.push(next)] };
   const { OrganizationSelectPage } = load('src/modules/auth/OrganizationSelectPage.tsx', {
-    react:hooks, '../../auth/AuthContext':{useAuth:()=>auth}, 'react-router-dom':{useNavigate:()=>path=>{navigated=path;}}, './organization-selection-error':errors, './organization-select.css':{},
+    react:hooks, '../../auth/AuthContext':{useAuth:()=>auth}, '../../auth/landing':{landingPathForUser:u=>u?.permissions?.includes('reports.dashboard')?'/reports/dashboard':'/dashboard'}, 'react-router-dom':{useNavigate:()=>path=>{navigated=path;}}, './organization-selection-error':errors, './organization-select.css':{},
   });
   const tree = OrganizationSelectPage();
   // StrictMode may replay the same mount effect: only one request should run.
   effects[0](); effects[0]();
   assert.equal(calls,1);
-  release({siteId:'matete'});
+  release({siteId:'matete',permissions:['reports.dashboard']});
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(navigated,'/dashboard');
+  assert.equal(navigated,'/reports/dashboard');
   const buttons=[];
   function walk(node) { if (!node || typeof node !== 'object') return; if(node.type==='button') buttons.push(node); React.Children.forEach(node.props?.children,walk); }
   walk(tree);
@@ -52,7 +52,7 @@ async function run() {
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(states.findLast(value=>typeof value==='string' && value.includes('service')),/service rencontre/);
   // Server rendering checks the actual user-visible empty/loading/list states.
-  const { OrganizationSelectPage: View } = load('src/modules/auth/OrganizationSelectPage.tsx', { '../../auth/AuthContext':{useAuth:()=>auth}, 'react-router-dom':{useNavigate:()=>()=>{}}, './organization-selection-error':errors, './organization-select.css':{} });
+  const { OrganizationSelectPage: View } = load('src/modules/auth/OrganizationSelectPage.tsx', { '../../auth/AuthContext':{useAuth:()=>auth}, '../../auth/landing':{landingPathForUser:()=>'/dashboard'}, 'react-router-dom':{useNavigate:()=>()=>{}}, './organization-selection-error':errors, './organization-select.css':{} });
   assert.match(renderToStaticMarkup(React.createElement(View)), /CANA/);
   auth.availableOrganizations=[];
   assert.match(renderToStaticMarkup(React.createElement(View)), /Aucune organisation disponible/);

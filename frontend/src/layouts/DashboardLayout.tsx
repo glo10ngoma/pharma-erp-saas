@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-d
 import { useAuth } from '../auth/AuthContext';
 import { CommandPalette } from '../ui/CommandPalette';
 import { Icon, IconName } from '../ui/icons';
+import { landingPathForUser } from '../auth/landing';
 import { canReadNotifications, readNotificationState, useGeneratedNotifications } from '../modules/notifications/notifications-data';
 
 type NavLinkItem = [to: string, label: string, permission?: string];
@@ -245,12 +246,12 @@ export function DashboardLayout() {
       navigate('/site-select');
       return;
     }
-    navigate('/dashboard');
+    navigate(landingPathForUser(user));
   }
 
   async function handleSiteChange(siteId: string) {
-    await switchSite(siteId);
-    navigate('/dashboard');
+    const user = await switchSite(siteId);
+    navigate(landingPathForUser(user));
   }
 
   if (isOfflineWorkspace) {

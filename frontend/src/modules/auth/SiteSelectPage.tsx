@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { landingPathForUser } from '../../auth/landing';
 
 export function SiteSelectPage() {
   const auth = useAuth();
@@ -23,8 +24,8 @@ export function SiteSelectPage() {
     setError('');
     setBusyId(siteId);
     try {
-      await auth.switchSite(siteId);
-      navigate('/dashboard', { replace: true });
+      const user = await auth.switchSite(siteId);
+      navigate(landingPathForUser(user), { replace: true });
     } catch {
       setError('Site non autorise.');
     } finally {

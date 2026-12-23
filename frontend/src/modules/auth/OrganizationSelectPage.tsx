@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { organizationSelectionError } from './organization-selection-error';
 import './organization-select.css';
+import { landingPathForUser } from '../../auth/landing';
 
 export function OrganizationSelectPage() {
   const auth = useAuth();
@@ -30,7 +31,7 @@ export function OrganizationSelectPage() {
     setError(''); setBusyId(tenantId);
     try {
       const user = await auth.switchOrganization(tenantId);
-      navigate(user.siteId ? '/dashboard' : '/site-select', { replace: true });
+      navigate(user.siteId ? landingPathForUser(user) : '/site-select', { replace: true });
     } catch (cause) { setError(organizationSelectionError(cause)); }
     finally { inFlight.current = false; setBusyId(null); }
   }

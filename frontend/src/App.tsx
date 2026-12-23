@@ -8,7 +8,6 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { LoginPage } from './modules/auth/LoginPage';
 import { OrganizationSelectPage } from './modules/auth/OrganizationSelectPage';
 import { SiteSelectPage } from './modules/auth/SiteSelectPage';
-import { DashboardPage } from './modules/dashboard/DashboardPage';
 import { ArticlesPage } from './modules/articles/ArticlesPage';
 import { AdministrationRoutesPage } from './modules/reference/AdministrationRoutesPage';
 import { CategoriesPage } from './modules/reference/CategoriesPage';
@@ -125,7 +124,7 @@ export function App() {
               <Route path="/pos/customer-display" element={<CustomerDisplayPage />} />
               <Route element={<DashboardLayout />}>
                 <Route path="/" element={<HomeRedirect />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/dashboard" element={<HomeRedirect />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/articles" element={<ArticlesPage />} />
                 <Route path="/product-units" element={<ProductUnitsPage />} />
