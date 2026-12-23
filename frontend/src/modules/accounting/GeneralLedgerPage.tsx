@@ -43,8 +43,8 @@ export function GeneralLedgerPage() {
         <FinanceExportActions baseName="grand_livre" sheetName="Grand livre" rows={exportRows} jsonData={ledgerRows} disabled={ledgerRows.length === 0} />
       </div>
       <FinanceKpis items={[
-        { label: 'Total debit', value: moneyUsd(totals.debit) },
-        { label: 'Total credit', value: moneyUsd(totals.credit) },
+        { label: 'Total débit', value: moneyUsd(totals.debit) },
+        { label: 'Total crédit', value: moneyUsd(totals.credit) },
         { label: 'Solde final', value: runningBalanceLabel(totals.debit - totals.credit), tone: Math.abs(totals.debit - totals.credit) < 0.01 ? 'success' : undefined },
       ]} />
       <div className="card finance-filters finance-filters-wide">
@@ -57,10 +57,10 @@ export function GeneralLedgerPage() {
         <input className="input compact-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
       </div>
       <div className="card table-card">
-        {query.isLoading ? 'Chargement...' : ledgerRows.length === 0 ? <p className="empty-state">Aucun mouvement trouve. Selectionnez un compte ou elargissez la periode.</p> : (
+        {query.isLoading ? 'Chargement...' : ledgerRows.length === 0 ? <p className="empty-state">Aucun mouvement trouvé. Sélectionnez un compte ou elargissez la période.</p> : (
           <div className="table-wrap finance-table-wrap">
             <table className="data-table finance-table">
-              <thead><tr><th>Date</th><th>Journal</th><th>Piece</th><th>Compte</th><th>Libelle</th><th>Debit</th><th>Credit</th><th>Solde</th></tr></thead>
+              <thead><tr><th>Date</th><th>Journal</th><th>Piece</th><th>Compte</th><th>Libelle</th><th>Débit</th><th>Crédit</th><th>Solde</th></tr></thead>
               <tbody>{ledgerRows.map((row, index) => <tr key={`${row.entryNumber}-${row.accountCode}-${index}`}><td>{formatDate(row.entryDate)}</td><td>{sourceLabel(row.referenceType)}</td><td><strong>{row.entryNumber}</strong></td><td>{row.accountCode} - {row.accountName}</td><td>{row.description ?? '-'}</td><td className="numeric-text">{moneyUsd(row.debit)}</td><td className="numeric-text">{moneyUsd(row.credit)}</td><td className="numeric-text"><strong>{runningBalanceLabel(row.balance)}</strong></td></tr>)}</tbody>
             </table>
           </div>

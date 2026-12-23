@@ -21,7 +21,7 @@ export function SaleDetailPage() {
       <div className="breadcrumb"><Link to="/sales/list">Ventes</Link><span>&gt;</span><strong>{sale?.saleNumber ?? 'Detail vente'}</strong></div>
       {!sale ? <div className="card"><p className="loading-state">Chargement du detail vente...</p></div> : <>
         <div className="purchase-sticky-header transfer-sticky-header">
-          <div><span>Numero</span><strong>{sale.saleNumber}</strong></div>
+          <div><span>Numéro</span><strong>{sale.saleNumber}</strong></div>
           <div><span>Date</span><strong>{formatDate(sale.saleDate)}</strong></div>
           <div><span>Client</span><strong>{sale.customerName || 'Comptoir'}</strong></div>
           <div><span>Type</span><strong>{sale.saleType}</strong></div>
@@ -40,15 +40,15 @@ export function SaleDetailPage() {
             <div><span>Plan</span><strong>{sale.planName ?? '-'}</strong></div>
             <div><span>Part patient</span><strong>{formatMoney(sale.customerPayableAmount, currencyCode, currencySymbol)}</strong></div>
             <div><span>Part assurance</span><strong>{formatMoney(sale.insuranceCoveredAmount, currencyCode, currencySymbol)}</strong></div>
-            <div><span>Creance</span><strong>{formatMoney(sale.creditAmount, currencyCode, currencySymbol)}</strong></div>
+            <div><span>Créance</span><strong>{formatMoney(sale.creditAmount, currencyCode, currencySymbol)}</strong></div>
             <div><span>Remis USD</span><strong>{formatMoney(sale.amountPaidUsd ?? 0, 'USD', currencySymbol)}</strong></div>
             <div><span>Rendu USD</span><strong>{formatMoney(sale.amountReturnedUsd ?? 0, 'USD', currencySymbol)}</strong></div>
             <div><span>Net USD</span><strong>{formatMoney(sale.netReceivedUsd ?? 0, 'USD', currencySymbol)}</strong></div>
             <div><span>Remis CDF</span><strong>{formatMoney(sale.amountPaidCdf ?? 0, 'CDF')}</strong></div>
             <div><span>Rendu CDF</span><strong>{formatMoney(sale.amountReturnedCdf ?? 0, 'CDF')}</strong></div>
             <div><span>Net CDF</span><strong>{formatMoney(sale.netReceivedCdf ?? 0, 'CDF')}</strong></div>
-            <div><span>Ecart USD</span><strong>{formatMoney(sale.settlementDifferenceUsd ?? 0, 'USD', currencySymbol)}</strong></div>
-            <div><span>Type ecart</span><strong>{sale.settlementDifferenceType ?? 'NONE'}</strong></div>
+            <div><span>Écart USD</span><strong>{formatMoney(sale.settlementDifferenceUsd ?? 0, 'USD', currencySymbol)}</strong></div>
+            <div><span>Type écart</span><strong>{sale.settlementDifferenceType ?? 'NONE'}</strong></div>
             <div><span>Motif</span><strong>{sale.settlementDifferenceReason ?? '-'}</strong></div>
             <div><span>Note</span><strong>{sale.settlementDifferenceNote ?? '-'}</strong></div>
           </div>

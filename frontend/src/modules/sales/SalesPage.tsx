@@ -242,7 +242,7 @@ export function SalesPage() {
 
       <div className="card sales-filters advanced-sales-filters">
         <div className="sales-filter-grid">
-          <SearchBox value={filters.saleNumber} onChange={(value) => updateFilter('saleNumber', value)} placeholder="Numero vente..." />
+          <SearchBox value={filters.saleNumber} onChange={(value) => updateFilter('saleNumber', value)} placeholder="Numéro vente..." />
           <input className="input" placeholder="Client / assurance..." value={filters.customer} onChange={(event) => updateFilter('customer', event.target.value)} />
           <input className="input" placeholder="Caissier / vendeur..." value={filters.seller} onChange={(event) => updateFilter('seller', event.target.value)} />
           <select className="input" value={filters.siteId} onChange={(event) => updateFilter('siteId', event.target.value)}>
@@ -282,13 +282,13 @@ export function SalesPage() {
           </select>
         </div>
 
-        <div className="filter-pills" aria-label="Periodes ventes">
+        <div className="filter-pills" aria-label="Périodes ventes">
           <button className={`filter-pill ${filters.preset === 'TODAY' ? 'active' : ''}`} type="button" onClick={() => setPreset('TODAY')}>Aujourd&apos;hui</button>
           <button className={`filter-pill ${filters.preset === 'YESTERDAY' ? 'active' : ''}`} type="button" onClick={() => setPreset('YESTERDAY')}>Hier</button>
           <button className={`filter-pill ${filters.preset === 'WEEK' ? 'active' : ''}`} type="button" onClick={() => setPreset('WEEK')}>Cette semaine</button>
           <button className={`filter-pill ${filters.preset === 'MONTH' ? 'active' : ''}`} type="button" onClick={() => setPreset('MONTH')}>Ce mois</button>
-          <button className={`filter-pill ${filters.preset === 'PREVIOUS_MONTH' ? 'active' : ''}`} type="button" onClick={() => setPreset('PREVIOUS_MONTH')}>Mois precedent</button>
-          <button className={`filter-pill ${filters.preset === 'CUSTOM' ? 'active' : ''}`} type="button" onClick={() => setPreset('CUSTOM')}>Personnalise</button>
+          <button className={`filter-pill ${filters.preset === 'PREVIOUS_MONTH' ? 'active' : ''}`} type="button" onClick={() => setPreset('PREVIOUS_MONTH')}>Mois précédent</button>
+          <button className={`filter-pill ${filters.preset === 'CUSTOM' ? 'active' : ''}`} type="button" onClick={() => setPreset('CUSTOM')}>Personnalisé</button>
         </div>
 
         <div className="sales-date-row">
@@ -300,7 +300,7 @@ export function SalesPage() {
             <span>Au</span>
             <input className="input" type="date" value={filters.dateTo} onChange={(event) => handleDateChange('dateTo', event.target.value)} />
           </label>
-          <button className="ghost-button compact-button" type="button" onClick={resetFilters}>Reinitialiser</button>
+          <button className="ghost-button compact-button" type="button" onClick={resetFilters}>Réinitialiser</button>
           <div className="export-actions sales-export-actions">
             <details className="export-menu">
               <summary className="ghost-button compact-button">Exporter</summary>
@@ -340,14 +340,14 @@ export function SalesPage() {
             <button className="ghost-button compact-button" type="button" onClick={() => sales.refetch()}>Reessayer</button>
           </div>
         ) : rows.length === 0 ? (
-          <p className="empty-state">Aucune vente trouvee pour ces filtres.</p>
+          <p className="empty-state">Aucune vente trouvée pour ces filtres.</p>
         ) : (
           <div className="table-wrap">
             <table className="data-table sales-table">
               <thead>
                 <tr>
                   <th>Date / heure</th>
-                  <th>Numero</th>
+                  <th>Numéro</th>
                   <th>Client</th>
                   <th>Site</th>
                   <th>Caissier</th>
@@ -391,7 +391,7 @@ export function SalesPage() {
 
       {sales.data && sales.data.totalPages > 1 && (
         <div className="table-pagination">
-          <button className="ghost-button compact-button" type="button" disabled={page <= 1 || sales.isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))}>Precedent</button>
+          <button className="ghost-button compact-button" type="button" disabled={page <= 1 || sales.isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))}>Précédent</button>
           <span>Page {sales.data.page} / {sales.data.totalPages}</span>
           <button className="ghost-button compact-button" type="button" disabled={page >= sales.data.totalPages || sales.isFetching} onClick={() => setPage((current) => current + 1)}>Suivant</button>
         </div>
@@ -428,7 +428,7 @@ function SaleDetailModal({ sale, onOpenPos }: { sale: Sale; onOpenPos: () => voi
   return (
     <div className="sale-detail">
       <div className="detail-grid">
-        <div><span>Numero vente</span><strong>{sale.saleNumber}</strong></div>
+        <div><span>Numéro vente</span><strong>{sale.saleNumber}</strong></div>
         <div><span>Date</span><strong>{formatDate(sale.saleDate)}</strong></div>
         <div><span>Client</span><strong>{sale.customerName || 'Comptoir'}</strong></div>
         <div><span>Assurance</span><strong>{sale.organizationName ?? '-'}</strong></div>
@@ -504,7 +504,7 @@ function SaleDetailModal({ sale, onOpenPos }: { sale: Sale; onOpenPos: () => voi
         <div><span>Remise</span><strong>{formatMoney(discount, currencyCode, currencySymbol)}</strong></div>
         <div><span>Quote-part assurance</span><strong>{formatMoney(sale.insuranceCoveredAmount, currencyCode, currencySymbol)}</strong></div>
         <div><span>Quote-part patient</span><strong>{formatMoney(sale.customerPayableAmount, currencyCode, currencySymbol)}</strong></div>
-        <div><span>Creance</span><strong>{formatMoney(sale.creditAmount, currencyCode, currencySymbol)} - {receivableStatus}</strong></div>
+        <div><span>Créance</span><strong>{formatMoney(sale.creditAmount, currencyCode, currencySymbol)} - {receivableStatus}</strong></div>
         <div><span>Total</span><strong>{formatMoney(sale.totalAmount, currencyCode, currencySymbol)}</strong></div>
       </div>
 
@@ -693,7 +693,7 @@ function SalesDayReportCard({
   if (!snapshot) {
     return (
       <div className="card sales-report-card">
-        <p className="empty-state">Aucune donnee de rapport disponible.</p>
+        <p className="empty-state">Aucune donnée de rapport disponible.</p>
       </div>
     );
   }
@@ -802,7 +802,7 @@ function SalesDayReportCard({
         <div>
           <h3>Ventes recentes</h3>
           {snapshot.sales.length === 0 ? (
-            <p className="empty-state">Aucune vente validee sur cette periode.</p>
+            <p className="empty-state">Aucune vente validee sur cette période.</p>
           ) : (
             <div className="table-wrap sales-report-table-wrap">
               <table className="data-table sales-report-table">

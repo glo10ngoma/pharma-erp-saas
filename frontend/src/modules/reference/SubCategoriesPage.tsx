@@ -149,7 +149,7 @@ export function SubCategoriesPage() {
 
       <div className="card reference-filters"><SearchBox value={search} onChange={setSearch} placeholder="Rechercher code, nom, parent..." /></div>
       <div className="card table-card">
-        {query.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucune sous-categorie trouvee.</p> : (
+        {query.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucune sous-categorie trouvée.</p> : (
           <div className="table-wrap reference-table-wrap">
             <table className="data-table reference-table">
               <thead><tr><th>Code</th><th>Nom</th><th>Parent</th><th>Description</th><th>Statut</th><th>Actions</th></tr></thead>

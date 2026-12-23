@@ -1184,9 +1184,9 @@ export function PosPage() {
               <Summary label="Net USD" title="Montant net reçu en dollars américains" value={formatMoney(netReceivedUsd, 'USD', currencySymbol)} />
               <Summary label="Net CDF" title="Montant net reçu en francs congolais" value={formatMoney(netReceivedCdf, 'CDF')} />
               <Summary label="Net eq. USD" title="Montant net équivalent en dollars américains" value={formatMoney(netTotalEquivalentUsd, 'USD', currencySymbol)} strong />
-              <Summary label="Ecart USD" title="Écart en dollars américains" value={formatMoney(settlementDifferenceUsd, 'USD', currencySymbol)} strong />
-              <Summary label="Ecart FC" title="Écart en francs congolais" value={formatMoney(settlementDifferenceFc, 'CDF')} />
-              <Summary label="Type ecart" title="Type d'écart" value={settlementStatusLabel} />
+              <Summary label="Écart USD" title="Écart en dollars américains" value={formatMoney(settlementDifferenceUsd, 'USD', currencySymbol)} strong />
+              <Summary label="Écart FC" title="Écart en francs congolais" value={formatMoney(settlementDifferenceFc, 'CDF')} />
+              <Summary label="Type écart" title="Type d'écart" value={settlementStatusLabel} />
             </div>
           </details>
         ) : null}

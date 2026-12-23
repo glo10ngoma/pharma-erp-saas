@@ -155,7 +155,7 @@ export function SalesListPage({ mode = 'all' }: { mode?: 'all' | 'advance' }) {
 
       <section className="card sales-list-filters">
         <div className="sales-list-filter-grid">
-          <input className="input compact-input" placeholder="Numero vente..." value={filters.saleNumber || ''} onChange={(event) => updateFilters({ saleNumber: event.target.value })} />
+          <input className="input compact-input" placeholder="Numéro vente..." value={filters.saleNumber || ''} onChange={(event) => updateFilters({ saleNumber: event.target.value })} />
           <input className="input compact-input" placeholder="Client..." value={filters.customer || ''} onChange={(event) => updateFilters({ customer: event.target.value })} />
           <input className="input compact-input" placeholder="Caissier..." value={filters.seller || ''} onChange={(event) => updateFilters({ seller: event.target.value })} />
           <select className="input compact-input" value={filters.siteId || ''} onChange={(event) => updateFilters({ siteId: event.target.value })}>
@@ -191,14 +191,14 @@ export function SalesListPage({ mode = 'all' }: { mode?: 'all' | 'advance' }) {
             <option value="yesterday">Hier</option>
             <option value="week">Cette semaine</option>
             <option value="month">Ce mois</option>
-            <option value="previous-month">Mois precedent</option>
-            <option value="custom">Personnalise</option>
+            <option value="previous-month">Mois précédent</option>
+            <option value="custom">Personnalisé</option>
           </select>
           <input className="input compact-input" type="date" value={filters.from || ''} onChange={(event) => updateFilters({ from: event.target.value, period: 'custom' })} />
           <input className="input compact-input" type="date" value={filters.to || ''} onChange={(event) => updateFilters({ to: event.target.value, period: 'custom' })} />
         </div>
         <div className="sales-list-actions">
-          <button className="ghost-button compact-button" type="button" onClick={resetFilters}>Reinitialiser</button>
+          <button className="ghost-button compact-button" type="button" onClick={resetFilters}>Réinitialiser</button>
           <details className="export-menu">
             <summary className="ghost-button compact-button">Exporter</summary>
             <div className="export-menu-panel">
@@ -221,7 +221,7 @@ export function SalesListPage({ mode = 'all' }: { mode?: 'all' | 'advance' }) {
           <p className="muted">{apiErrorMessage(sales.error)}</p>
         </div>
       ) : rows.length === 0 ? (
-        <div className="card"><p className="empty-state">Aucune vente trouvee pour ces filtres.</p></div>
+        <div className="card"><p className="empty-state">Aucune vente trouvée pour ces filtres.</p></div>
       ) : (
         <>
           <div className="card">
@@ -230,7 +230,7 @@ export function SalesListPage({ mode = 'all' }: { mode?: 'all' | 'advance' }) {
                 <thead>
                   <tr>
                     <th>Date / heure</th>
-                    <th>Numero</th>
+                    <th>Numéro</th>
                     <th>Client</th>
                     <th>Site</th>
                     <th>Caissier</th>
@@ -271,7 +271,7 @@ export function SalesListPage({ mode = 'all' }: { mode?: 'all' | 'advance' }) {
 
           {sales.data && sales.data.totalPages > 1 && (
             <div className="table-pagination">
-              <button className="ghost-button compact-button" type="button" disabled={page <= 1 || sales.isFetching} onClick={() => { const next = Math.max(1, page - 1); setPage(next); syncFilters(filters, next); }}>Precedent</button>
+              <button className="ghost-button compact-button" type="button" disabled={page <= 1 || sales.isFetching} onClick={() => { const next = Math.max(1, page - 1); setPage(next); syncFilters(filters, next); }}>Précédent</button>
               <span>Page {sales.data.page} / {sales.data.totalPages}</span>
               <button className="ghost-button compact-button" type="button" disabled={page >= sales.data.totalPages || sales.isFetching} onClick={() => { const next = page + 1; setPage(next); syncFilters(filters, next); }}>Suivant</button>
             </div>

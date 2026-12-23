@@ -57,7 +57,7 @@ export function SalesModuleLayout() {
           Paiements en avance
         </NavLink>
         <NavLink className={({ isActive }) => navClass(isActive)} to="/sales/price-checks">
-          Verification de prix
+          Vérification de prix
         </NavLink>
         <NavLink className={({ isActive }) => navClass(isActive)} to={`/sales/reports/yesterday${querySuffix}`}>
           Rapport ventes d'hier

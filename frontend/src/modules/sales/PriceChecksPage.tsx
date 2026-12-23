@@ -53,12 +53,12 @@ export function PriceChecksPage() {
       <header className="page-heading">
         <div>
           <span className="breadcrumb">Ventes</span>
-          <h1>Verification de prix</h1>
+          <h1>Vérification de prix</h1>
           <p>Historique des estimations indicatives pour ordonnances client, sans vente et sans reservation de stock.</p>
         </div>
         <div className="page-heading-actions">
           <button className="button compact-button" type="button" onClick={() => setModalOpen(true)} disabled={!canCreate}>
-            Nouvelle verification
+            Nouvelle vérification
           </button>
         </div>
       </header>
@@ -106,7 +106,7 @@ export function PriceChecksPage() {
                   </td>
                 </tr>
               ))}
-              {history.data?.items.length === 0 ? <tr><td colSpan={6} className="muted">Aucune verification trouvee.</td></tr> : null}
+              {history.data?.items.length === 0 ? <tr><td colSpan={6} className="muted">Aucune vérification trouvée.</td></tr> : null}
             </tbody>
           </table>
         </div>
@@ -354,12 +354,12 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
   }
 
   return (
-    <div className="price-check-modal-backdrop" role="dialog" aria-modal="true" aria-label="Verification de prix">
+    <div className="price-check-modal-backdrop" role="dialog" aria-modal="true" aria-label="Vérification de prix">
       <section className="price-check-modal-shell">
         <header className="price-check-modal-header">
           <div>
             <span className="breadcrumb">Estimation indicative pour ordonnance client</span>
-            <h2>Verification de prix</h2>
+            <h2>Vérification de prix</h2>
             <p>{displaySiteName} - {new Date().toLocaleString('fr-FR')}{selectedCheck ? ` - ${selectedCheck.checkNumber}` : ''}</p>
           </div>
           <div className="price-check-modal-header-actions">
@@ -367,7 +367,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
               Historique
             </button>
             <button className={`ghost-button compact-button ${activeTab === 'new' ? 'is-active' : ''}`} type="button" onClick={() => setActiveTab('new')}>
-              Nouvelle verification
+              Nouvelle vérification
             </button>
             <button className="icon-button" type="button" aria-label="Fermer" onClick={closeSafely}>X</button>
           </div>
@@ -376,7 +376,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
         <main className="price-check-modal-body">
           {!isOnlineMode ? (
             <div className="offline-seller-banner is-warning">
-              Mode hors ligne - la recherche locale reste disponible dans le POS, mais la verification ne peut pas encore etre enregistree.
+              Mode hors ligne - la recherche locale reste disponible dans le POS, mais la vérification ne peut pas encore etre enregistree.
             </div>
           ) : null}
 
@@ -424,7 +424,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
                         <span>{availabilityLabel(quote)}</span>
                       </button>
                     ))}
-                    {quotes.data.length === 0 ? <p className="muted">Aucun article trouve.</p> : null}
+                    {quotes.data.length === 0 ? <p className="muted">Aucun article trouvé.</p> : null}
                   </div>
                 ) : null}
               </div>
@@ -477,7 +477,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
                     <span>{formatMoney(check.totalUsd, 'USD')}</span>
                   </button>
                 ))}
-                {history.data?.items.length === 0 ? <p className="muted">Aucune verification trouvee.</p> : null}
+                {history.data?.items.length === 0 ? <p className="muted">Aucune vérification trouvée.</p> : null}
               </div>
             </section>
           ) : null}
@@ -485,7 +485,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
           {activeTab === 'view' && selectedCheck ? (
             <section className="price-check-saved-view">
               <div className="offline-seller-banner">
-                Verification enregistree : <strong>{selectedCheck.checkNumber}</strong>
+                Vérification enregistree : <strong>{selectedCheck.checkNumber}</strong>
               </div>
               <PriceCheckDocument check={selectedCheck} />
             </section>
@@ -514,7 +514,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
             <>
               <button className="ghost-button compact-button" type="button" onClick={closeSafely}>Fermer</button>
               {canPrint ? <button className="ghost-button compact-button" type="button" onClick={() => printCheck(selectedCheck)}>Imprimer</button> : null}
-              <button className="button compact-button" type="button" onClick={resetDraft}>Nouvelle verification</button>
+              <button className="button compact-button" type="button" onClick={resetDraft}>Nouvelle vérification</button>
             </>
           ) : (
             <button className="ghost-button compact-button" type="button" onClick={closeSafely}>Fermer</button>
@@ -528,7 +528,7 @@ export function PriceCheckModal({ isOpen, onClose, siteId: forcedSiteId, siteNam
 function PriceCheckDocument({ check }: { check: PriceCheck }) {
   return (
     <div className="price-check-document">
-      <p><strong>PharmaERP - Verification de prix</strong></p>
+      <p><strong>PharmaERP - Vérification de prix</strong></p>
       <p>{check.siteName ?? 'Site'} - {new Date(check.createdAt).toLocaleString('fr-FR')} - {check.checkNumber}</p>
       <p>Client: {check.customerName || '-'} | Patient: {check.patientName || '-'} | Tel: {check.phone || '-'}</p>
       <table className="data-table compact-table">

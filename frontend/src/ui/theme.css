@@ -1247,3 +1247,22 @@ button, input, select, textarea {
 .stock-kpis { gap: 10px; }
 .stock-kpis .metric { font-size: 1.4rem; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stock-kpis .kpi-label { font-size: .78rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+
+/* ---------- Boutons sans style de base (secondary-button, primary-button) ---------- */
+:where(.secondary-button, .primary-button) {
+  align-items: center;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 700;
+  gap: 6px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+:where(.secondary-button) { background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); }
+.secondary-button:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--primary); }
+:where(.primary-button) { background: var(--primary); border: 1px solid var(--primary); color: var(--on-primary); }
+.primary-button:hover:not(:disabled) { background: var(--primary-dark); }
+.secondary-button:disabled, .primary-button:disabled { opacity: .55; cursor: not-allowed; }

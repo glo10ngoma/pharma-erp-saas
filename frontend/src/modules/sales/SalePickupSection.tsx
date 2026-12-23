@@ -86,7 +86,7 @@ export function SalePickupSection({ sale }: SalePickupSectionProps) {
 
       <div className="detail-grid sale-pickup-meta">
         <div><span>Jeton</span><strong>{sale.pickupToken ?? '-'}</strong></div>
-        <div><span>Numero retrait</span><strong>{sale.pickupNumber ?? sale.saleNumber}</strong></div>
+        <div><span>Numéro retrait</span><strong>{sale.pickupNumber ?? sale.saleNumber}</strong></div>
         <div><span>Site retrait</span><strong>{sale.siteName ?? '-'}</strong></div>
         <div><span>Date prevue</span><strong>{sale.expectedPickupDate ? formatDate(sale.expectedPickupDate) : 'A definir'}</strong></div>
         <div><span>Derniere livraison</span><strong>{sale.lastFulfillmentAt ? formatDate(sale.lastFulfillmentAt) : '-'}</strong></div>

@@ -44,7 +44,7 @@ export function InsurancePlansPage() {
         </form>
       </Modal>
       <div className="card reference-filters"><SearchBox value={search} onChange={setSearch} placeholder="Rechercher organisation, code, plan..." /></div>
-      <div className="card table-card">{plans.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucun plan trouve.</p> : <div className="table-wrap reference-table-wrap"><table className="data-table reference-table"><thead><tr><th>Organisation</th><th>Code</th><th>Nom plan</th><th>Couverture</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{rows.map((row) => <tr key={row.planId}><td>{row.organizationName ?? '-'}</td><td><strong>{row.planCode}</strong></td><td>{row.planName}</td><td>{row.coveragePercent}%</td><td><ActiveBadge active={row.isActive} /></td><td><button className="ghost-button compact-button" disabled>Voir</button></td></tr>)}</tbody></table></div>}</div>
+      <div className="card table-card">{plans.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucun plan trouvé.</p> : <div className="table-wrap reference-table-wrap"><table className="data-table reference-table"><thead><tr><th>Organisation</th><th>Code</th><th>Nom plan</th><th>Couverture</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{rows.map((row) => <tr key={row.planId}><td>{row.organizationName ?? '-'}</td><td><strong>{row.planCode}</strong></td><td>{row.planName}</td><td>{row.coveragePercent}%</td><td><ActiveBadge active={row.isActive} /></td><td><button className="ghost-button compact-button" disabled>Voir</button></td></tr>)}</tbody></table></div>}</div>
     </>
   );
 }

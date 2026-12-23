@@ -117,7 +117,7 @@ export function DashboardLayout() {
       ],
     },
     {
-      title: 'Referentiel',
+      title: 'Référentiel',
       icon: 'RF',
       links: [
         ['/articles', 'Articles', 'articles.read'],
@@ -132,7 +132,7 @@ export function DashboardLayout() {
       ],
     },
     {
-      title: 'Assurances & Creances',
+      title: 'Assurances & Créances',
       icon: 'AS',
       links: [
         ['/insurance/dashboard', 'Tableau de bord', 'receivables.read'],

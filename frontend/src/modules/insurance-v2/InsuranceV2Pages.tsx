@@ -68,24 +68,24 @@ export function InsuranceDashboardPage() {
   const aging = agingBuckets(rows);
 
   return (
-    <InsuranceShell title="Dashboard Assurance" description="Pilotage du cycle vente assurance, creance, paiement et recouvrement.">
+    <InsuranceShell title="Dashboard Assurance" description="Pilotage du cycle vente assurance, créance, paiement et recouvrement.">
       <ReportKpiCards cards={[
-        { label: 'Creances ouvertes', value: String(rows.filter((row) => row.status !== 'PAID').length), tone: 'warning' },
-        { label: 'Creances echues', value: String(rows.filter((row) => ageDays(row.dueDate || row.issueDate) > 0 && row.balance > 0).length), tone: 'danger' },
-        { label: 'Montant a recevoir', value: money(rows.reduce((total, row) => total + row.balance, 0)) },
+        { label: 'Créances ouvertes', value: String(rows.filter((row) => row.status !== 'PAID').length), tone: 'warning' },
+        { label: 'Créances échues', value: String(rows.filter((row) => ageDays(row.dueDate || row.issueDate) > 0 && row.balance > 0).length), tone: 'danger' },
+        { label: 'Montant à recevoir', value: money(rows.reduce((total, row) => total + row.balance, 0)) },
         { label: 'Montant recu ce mois', value: money(paidMonth), tone: 'success' },
         { label: 'Taux recouvrement', value: percent(due ? paid / due * 100 : 0) },
-        { label: 'Assures actifs', value: String((memberships.data ?? []).filter((row) => row.isActive).length) },
+        { label: 'Assurés actifs', value: String((memberships.data ?? []).filter((row) => row.isActive).length) },
         { label: 'Ventes assurance', value: String(insuranceSales.length) },
         { label: 'Paiement moyen', value: money(rows.length ? paid / rows.length : 0) },
       ]} />
       <section className="insurance-chart-grid">
-        <SimpleBars title="Creances par assurance" rows={byOrganization} />
-        <SimpleBars title="Creances par anciennete" rows={aging} />
+        <SimpleBars title="Créances par assurance" rows={byOrganization} />
+        <SimpleBars title="Créances par anciennete" rows={aging} />
         <SimpleBars title="Top assurances" rows={byOrganization.slice(0, 6)} />
         <div className="card"><h2>Alertes</h2><div className="insurance-alert-list">{insuranceAlerts(rows, readBatches(), readDisputes()).map((alert) => <span className={`insurance-alert ${alert.tone}`} key={alert.text}>{alert.text}</span>)}</div></div>
       </section>
-      <ReportPreview title="Synthese creances" rows={(report.data ?? []).map(toReportRow)} columns={[
+      <ReportPreview title="Synthese créances" rows={(report.data ?? []).map(toReportRow)} columns={[
         { key: 'type', label: 'Type' }, { key: 'status', label: 'Statut' }, { key: 'amountDue', label: 'Du', align: 'right' }, { key: 'amountPaid', label: 'Paye', align: 'right' }, { key: 'balance', label: 'Solde', align: 'right' },
       ]} />
     </InsuranceShell>
@@ -98,10 +98,10 @@ export function InsuranceReceivablesV2Page() {
   const query = useQuery({ queryKey: ['insurance-v2', 'receivables'], queryFn: async () => (await insuranceService.receivables.getAll()).data });
   const rows = useMemo(() => receivableRows(query.data ?? []).filter((row) => filterRow(row, search, status)), [query.data, search, status]);
   return (
-    <InsuranceShell title="Creances Assurance" description="Suivi detaille des creances, echeances, anciennete et paiements.">
+    <InsuranceShell title="Créances Assurance" description="Suivi detaille des créances, échéances, anciennete et paiements.">
       <ReportFiltersBar><input className="input" placeholder="Recherche client, assurance, facture..." value={search} onChange={(event) => setSearch(event.target.value)} /><select className="input compact-input" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Tous statuts</option><option value="OPEN">OPEN</option><option value="PARTIALLY_PAID">PARTIALLY_PAID</option><option value="PAID">PAID</option><option value="OVERDUE">OVERDUE</option></select><ReportActions filename="assurance_creances" sheetName="Creances" rows={rows} columns={receivableColumns} /></ReportFiltersBar>
-      <ReportKpiCards cards={[{ label: 'Creances', value: String(rows.length) }, { label: 'Solde', value: money(sum(rows, 'balance')), tone: sum(rows, 'balance') > 0 ? 'warning' : 'success' }, { label: '>30 jours', value: String(rows.filter((row) => Number(row.age) > 30).length), tone: 'warning' }, { label: '>90 jours', value: String(rows.filter((row) => Number(row.age) > 90).length), tone: 'danger' }]} />
-      <ReportPreview title="Creances Assurance" rows={rows} columns={receivableColumns} totals={<span>Solde : <strong>{money(sum(rows, 'balance'))}</strong></span>} />
+      <ReportKpiCards cards={[{ label: 'Créances', value: String(rows.length) }, { label: 'Solde', value: money(sum(rows, 'balance')), tone: sum(rows, 'balance') > 0 ? 'warning' : 'success' }, { label: '>30 jours', value: String(rows.filter((row) => Number(row.age) > 30).length), tone: 'warning' }, { label: '>90 jours', value: String(rows.filter((row) => Number(row.age) > 90).length), tone: 'danger' }]} />
+      <ReportPreview title="Créances Assurance" rows={rows} columns={receivableColumns} totals={<span>Solde : <strong>{money(sum(rows, 'balance'))}</strong></span>} />
     </InsuranceShell>
   );
 }
@@ -142,11 +142,11 @@ export function InsuranceBatchesPage() {
 
   return (
     <InsuranceShell title="Bordereaux Assurance" description="Creation, impression, envoi et suivi des bordereaux assurance.">
-      <ReportFiltersBar><button className="button compact-button" onClick={() => setModalOpen(true)}>Creer bordereau</button><ReportActions filename="assurance_bordereaux" sheetName="Bordereaux" rows={rows} columns={batchColumns} /></ReportFiltersBar>
+      <ReportFiltersBar><button className="button compact-button" onClick={() => setModalOpen(true)}>Créer bordereau</button><ReportActions filename="assurance_bordereaux" sheetName="Bordereaux" rows={rows} columns={batchColumns} /></ReportFiltersBar>
       <ReportKpiCards cards={[{ label: 'Bordereaux', value: String(batches.length) }, { label: 'Non envoyes', value: String(batches.filter((b) => b.status === 'DRAFT').length), tone: 'warning' }, { label: 'Montant', value: money(batches.reduce((total, batch) => total + batch.amount, 0)) }]} />
       <ReportPreview title="Bordereaux Assurance" rows={rows} columns={batchColumns} />
-      <div className="card table-card"><div className="table-wrap"><table className="data-table"><thead><tr><th>Numero</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{batches.map((batch) => <tr key={batch.id}><td>{batch.number}</td><td>{batch.status}</td><td><button className="ghost-button compact-button" onClick={() => window.print()}>Imprimer</button><button className="ghost-button compact-button" onClick={() => setStatus(batch.id, 'SENT')}>Marquer envoye</button><button className="ghost-button compact-button" onClick={() => setStatus(batch.id, 'RECEIVED')}>Marquer recu</button></td></tr>)}</tbody></table></div></div>
-      <Modal title="Nouveau bordereau" open={modalOpen} onClose={() => setModalOpen(false)}><form className="form-grid reference-form" onSubmit={saveBatch}><label><span>Organisation</span><select className="input" value={organization} onChange={(e) => setOrganization(e.target.value)}><option value="">Toutes</option>{organizations.map((org) => <option key={org} value={org}>{org}</option>)}</select></label><label><span>Du</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label><span>Au</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label><div className="card compact-card"><strong>{candidates.length} facture(s)</strong><p>{money(candidates.reduce((total, row) => total + row.balance, 0))}</p></div><div className="modal-actions"><button className="ghost-button compact-button" type="button" onClick={() => setModalOpen(false)}>Annuler</button><button className="button compact-button">Creer</button></div></form></Modal>
+      <div className="card table-card"><div className="table-wrap"><table className="data-table"><thead><tr><th>Numéro</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{batches.map((batch) => <tr key={batch.id}><td>{batch.number}</td><td>{batch.status}</td><td><button className="ghost-button compact-button" onClick={() => window.print()}>Imprimer</button><button className="ghost-button compact-button" onClick={() => setStatus(batch.id, 'SENT')}>Marquer envoye</button><button className="ghost-button compact-button" onClick={() => setStatus(batch.id, 'RECEIVED')}>Marquer recu</button></td></tr>)}</tbody></table></div></div>
+      <Modal title="Nouveau bordereau" open={modalOpen} onClose={() => setModalOpen(false)}><form className="form-grid reference-form" onSubmit={saveBatch}><label><span>Organisation</span><select className="input" value={organization} onChange={(e) => setOrganization(e.target.value)}><option value="">Toutes</option>{organizations.map((org) => <option key={org} value={org}>{org}</option>)}</select></label><label><span>Du</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label><span>Au</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label><div className="card compact-card"><strong>{candidates.length} facture(s)</strong><p>{money(candidates.reduce((total, row) => total + row.balance, 0))}</p></div><div className="modal-actions"><button className="ghost-button compact-button" type="button" onClick={() => setModalOpen(false)}>Annuler</button><button className="button compact-button">Créer</button></div></form></Modal>
     </InsuranceShell>
   );
 }
@@ -166,7 +166,7 @@ export function InsurancePaymentsPage() {
   const organizations = unique(open.map((row) => row.organizationName || 'Non renseigne'));
   const allocation = previewAllocation(open.filter((row) => !organization || row.organizationName === organization), Number(amount || 0));
   return (
-    <InsuranceShell title="Paiements Assurance" description="Enregistrer un paiement assurance et le repartir sur les creances ouvertes les plus anciennes.">
+    <InsuranceShell title="Paiements Assurance" description="Enregistrer un paiement assurance et le repartir sur les créances ouvertes les plus anciennes.">
       {pay.isError && <p className="form-error">{apiErrorMessage(pay.error)}</p>}
       <form className="card form-grid reference-form" onSubmit={(event) => { event.preventDefault(); pay.mutate(); }}>
         <label><span>Organisation</span><select className="input" value={organization} onChange={(e) => setOrganization(e.target.value)}><option value="">Toutes</option>{organizations.map((org) => <option key={org} value={org}>{org}</option>)}</select></label>
@@ -175,7 +175,7 @@ export function InsurancePaymentsPage() {
         <label><span>Observation</span><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note paiement" /></label>
         <button className="button compact-button" disabled={pay.isPending || Number(amount) <= 0}>Repartir et enregistrer</button>
       </form>
-      <ReportPreview title="Repartition previsionnelle" rows={allocation.map(toPaymentPreview)} columns={[{ key: 'invoice', label: 'Facture' }, { key: 'organization', label: 'Organisation' }, { key: 'amount', label: 'Montant affecte', align: 'right' }]} />
+      <ReportPreview title="Répartition previsionnelle" rows={allocation.map(toPaymentPreview)} columns={[{ key: 'invoice', label: 'Facture' }, { key: 'organization', label: 'Organisation' }, { key: 'amount', label: 'Montant affecte', align: 'right' }]} />
     </InsuranceShell>
   );
 }
@@ -190,7 +190,7 @@ export function InsuranceDisputesPage() {
   const rows = disputes.map((dispute) => ({ ...dispute, receivable: receivables.data?.find((r) => r.receivableId === dispute.receivableId)?.invoiceNumber || dispute.receivableId }));
   function create(event: FormEvent) { event.preventDefault(); const next = [{ id: crypto.randomUUID(), receivableId, type, comment, status: 'OPEN' as const, createdAt: new Date().toISOString() }, ...disputes]; setDisputes(next); writeDisputes(next); setModalOpen(false); }
   function close(id: string) { const next = disputes.map((d) => d.id === id ? { ...d, status: 'CLOSED' as const } : d); setDisputes(next); writeDisputes(next); }
-  return <InsuranceShell title="Litiges Assurance" description="Suivi des factures refusees, erreurs et commentaires."><ReportFiltersBar><button className="button compact-button" onClick={() => setModalOpen(true)}>Creer litige</button><ReportActions filename="assurance_litiges" sheetName="Litiges" rows={rows} columns={disputeColumns} /></ReportFiltersBar><ReportPreview title="Litiges" rows={rows} columns={disputeColumns} /><div className="card table-card"><div className="table-wrap"><table className="data-table"><tbody>{disputes.map((d) => <tr key={d.id}><td>{d.type}</td><td>{d.status}</td><td><button className="ghost-button compact-button" onClick={() => close(d.id)}>Clore</button></td></tr>)}</tbody></table></div></div><Modal title="Nouveau litige" open={modalOpen} onClose={() => setModalOpen(false)}><form className="form-grid reference-form" onSubmit={create}><label><span>Creance</span><select className="input" value={receivableId} onChange={(e) => setReceivableId(e.target.value)} required><option value="">Choisir</option>{(receivables.data ?? []).map((r) => <option key={r.receivableId} value={r.receivableId}>{r.invoiceNumber || r.receivableId} - {r.customerName}</option>)}</select></label><label><span>Type</span><select className="input" value={type} onChange={(e) => setType(e.target.value)}><option>Facture refusee</option><option>Medicament refuse</option><option>Montant refuse</option><option>Erreur quantite</option><option>Autre</option></select></label><label><span>Commentaire</span><input className="input" value={comment} onChange={(e) => setComment(e.target.value)} /></label><div className="modal-actions"><button className="button compact-button">Creer</button></div></form></Modal></InsuranceShell>;
+  return <InsuranceShell title="Litiges Assurance" description="Suivi des factures refusees, erreurs et commentaires."><ReportFiltersBar><button className="button compact-button" onClick={() => setModalOpen(true)}>Créer litige</button><ReportActions filename="assurance_litiges" sheetName="Litiges" rows={rows} columns={disputeColumns} /></ReportFiltersBar><ReportPreview title="Litiges" rows={rows} columns={disputeColumns} /><div className="card table-card"><div className="table-wrap"><table className="data-table"><tbody>{disputes.map((d) => <tr key={d.id}><td>{d.type}</td><td>{d.status}</td><td><button className="ghost-button compact-button" onClick={() => close(d.id)}>Clore</button></td></tr>)}</tbody></table></div></div><Modal title="Nouveau litige" open={modalOpen} onClose={() => setModalOpen(false)}><form className="form-grid reference-form" onSubmit={create}><label><span>Créance</span><select className="input" value={receivableId} onChange={(e) => setReceivableId(e.target.value)} required><option value="">Choisir</option>{(receivables.data ?? []).map((r) => <option key={r.receivableId} value={r.receivableId}>{r.invoiceNumber || r.receivableId} - {r.customerName}</option>)}</select></label><label><span>Type</span><select className="input" value={type} onChange={(e) => setType(e.target.value)}><option>Facture refusee</option><option>Medicament refuse</option><option>Montant refuse</option><option>Erreur quantite</option><option>Autre</option></select></label><label><span>Commentaire</span><input className="input" value={comment} onChange={(e) => setComment(e.target.value)} /></label><div className="modal-actions"><button className="button compact-button">Créer</button></div></form></Modal></InsuranceShell>;
 }
 
 export function InsuranceRemindersPage() {
@@ -204,7 +204,7 @@ export function InsuranceHistoryPage() {
   const receivables = useQuery({ queryKey: ['insurance-v2', 'receivables'], queryFn: async () => (await insuranceService.receivables.getAll()).data });
   const sales = useQuery({ queryKey: ['insurance-v2', 'sales'], queryFn: async () => (await salesService.getAll()).data });
   const rows = [...(receivables.data ?? []).map((r) => ({ date: r.issueDate || r.createdAt, type: 'Creance', actor: r.customerName || '-', organization: r.organizationName || '-', amount: r.amountDue, status: r.status })), ...(sales.data ?? []).filter((s) => s.saleType === 'INSURANCE').map((s) => ({ date: s.saleDate, type: 'Vente assurance', actor: s.customerName || '-', organization: s.organizationName || '-', amount: s.totalAmount, status: s.status }))].filter((row) => JSON.stringify(row).toLowerCase().includes(search.toLowerCase())).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  return <InsuranceShell title="Historique Assurance" description="Chronologie assure : ventes, creances, paiements, litiges et bordereaux connus."><ReportFiltersBar><input className="input" placeholder="Rechercher client, assurance..." value={search} onChange={(e) => setSearch(e.target.value)} /><ReportActions filename="assurance_historique" sheetName="Historique" rows={rows} columns={historyColumns} /></ReportFiltersBar><ReportPreview title="Historique Assurance" rows={rows} columns={historyColumns} /></InsuranceShell>;
+  return <InsuranceShell title="Historique Assurance" description="Chronologie assure : ventes, créances, paiements, litiges et bordereaux connus."><ReportFiltersBar><input className="input" placeholder="Rechercher client, assurance..." value={search} onChange={(e) => setSearch(e.target.value)} /><ReportActions filename="assurance_historique" sheetName="Historique" rows={rows} columns={historyColumns} /></ReportFiltersBar><ReportPreview title="Historique Assurance" rows={rows} columns={historyColumns} /></InsuranceShell>;
 }
 
 function InsuranceShell({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -272,10 +272,10 @@ function insuranceAlerts(receivables: Receivable[], batches: InsuranceBatch[], d
 }
 
 const batchColumns: ReportColumn<Row>[] = [
-  { key: 'number', label: 'Numero' }, { key: 'organizationName', label: 'Organisation' }, { key: 'from', label: 'Du', render: (row) => formatDate(String(row.from || '')) }, { key: 'to', label: 'Au', render: (row) => formatDate(String(row.to || '')) }, { key: 'receivables', label: 'Factures', align: 'right' }, { key: 'amountText', label: 'Montant', align: 'right' }, { key: 'status', label: 'Statut', align: 'center' },
+  { key: 'number', label: 'Numéro' }, { key: 'organizationName', label: 'Organisation' }, { key: 'from', label: 'Du', render: (row) => formatDate(String(row.from || '')) }, { key: 'to', label: 'Au', render: (row) => formatDate(String(row.to || '')) }, { key: 'receivables', label: 'Factures', align: 'right' }, { key: 'amountText', label: 'Montant', align: 'right' }, { key: 'status', label: 'Statut', align: 'center' },
 ];
 const disputeColumns: ReportColumn<Row>[] = [
-  { key: 'createdAt', label: 'Date', render: (row) => formatDate(String(row.createdAt || '')) }, { key: 'receivable', label: 'Creance' }, { key: 'type', label: 'Type' }, { key: 'status', label: 'Statut' }, { key: 'comment', label: 'Commentaire' },
+  { key: 'createdAt', label: 'Date', render: (row) => formatDate(String(row.createdAt || '')) }, { key: 'receivable', label: 'Créance' }, { key: 'type', label: 'Type' }, { key: 'status', label: 'Statut' }, { key: 'comment', label: 'Commentaire' },
 ];
 const historyColumns: ReportColumn<Row>[] = [
   { key: 'date', label: 'Date', render: (row) => formatDate(String(row.date || '')) }, { key: 'type', label: 'Type' }, { key: 'actor', label: 'Client' }, { key: 'organization', label: 'Assurance' }, { key: 'amount', label: 'Montant', align: 'right', render: (row) => money(Number(row.amount || 0)) }, { key: 'status', label: 'Statut' },

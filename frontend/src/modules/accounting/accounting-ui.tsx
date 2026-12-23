@@ -24,7 +24,7 @@ export function moneyUsd(value: number | string | null | undefined) {
 export function balanceBadge(debit: number, credit: number) {
   const diff = Math.abs(Number(debit ?? 0) - Number(credit ?? 0));
   return diff < 0.01
-    ? <span className="badge badge-success">Equilibree</span>
+    ? <span className="badge badge-success">Équilibrée</span>
     : <span className="badge badge-danger">Desequilibree</span>;
 }
 

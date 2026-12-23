@@ -78,7 +78,7 @@ export function SimpleCodeNamePage<T extends Record<string, unknown>>(props: Pro
       </Modal>
       <div className="card reference-filters"><SearchBox value={search} onChange={setSearch} /></div>
       <div className="card table-card">
-        {query.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucune donnee trouvee.</p> : (
+        {query.isLoading ? <p className="loading-state">Chargement...</p> : rows.length === 0 ? <p className="empty-state">Aucune donnée trouvée.</p> : (
           <div className="table-wrap reference-table-wrap"><table className="data-table reference-table"><thead><tr><th>Code</th><th>Nom</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{rows.map((row) => <tr key={String(row[props.idField])}><td><strong>{String(row[props.codeField] ?? '')}</strong></td><td>{String(row[props.nameField] ?? '')}</td><td><ActiveBadge active={typeof row.isActive === 'boolean' ? Boolean(row.isActive) : true} /></td><td>{props.update && canCreate
           ? <button className="ghost-button compact-button" type="button" onClick={() => edit(row)}>Modifier</button>
           : <button className="ghost-button compact-button" type="button" disabled>Voir</button>}</td></tr>)}</tbody></table></div>

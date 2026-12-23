@@ -394,7 +394,7 @@ export function CashPage() {
       <section className="toolbar cash-toolbar">
         <div>
           <h1>Caisse</h1>
-          <span>Dashboard, mouvements et ecarts de reglement par session.</span>
+          <span>Dashboard, mouvements et écarts de règlement par session.</span>
         </div>
       </section>
 
@@ -439,7 +439,7 @@ export function CashPage() {
             Mouvements
           </NavLink>
           <NavLink className={({ isActive }) => cashSubnavClass(isActive)} to={{ pathname: '/cash/settlement-differences', search: `?${searchParams.toString()}` }}>
-            Ecarts de reglement
+            Écarts de règlement
           </NavLink>
         </nav>
       </section>
@@ -460,7 +460,7 @@ export function CashPage() {
             <div className="cash-section-title">
               <div>
                 <h2>Actions rapides</h2>
-                <p className="muted-text">Raccourcis immediats selon l'etat de la session selectionnee.</p>
+                <p className="muted-text">Raccourcis immediats selon l'etat de la session sélectionnée.</p>
               </div>
             </div>
             <div className="cash-quick-actions-row">
@@ -486,7 +486,7 @@ export function CashPage() {
               )}
               {canReadSettlements && (
                 <NavLink className="secondary-button compact-button" to={{ pathname: '/cash/settlement-differences', search: `?${searchParams.toString()}` }}>
-                  Voir les ecarts de reglement
+                  Voir les écarts de règlement
                 </NavLink>
               )}
             </div>
@@ -496,7 +496,7 @@ export function CashPage() {
             <div className="cash-dashboard-session-header">
               <div>
                 <h2>Etat de la session</h2>
-                <p className="muted-text">Vue immediate de la session selectionnee.</p>
+                <p className="muted-text">Vue immediate de la session sélectionnée.</p>
               </div>
               <div className="page-actions">
                 {currentSession?.cashSessionId === activeSession?.cashSessionId && (
@@ -622,15 +622,15 @@ export function CashPage() {
           <section className="cash-kpi-grid cash-kpi-grid-secondary">
             <MetricCard title="Net encaisse USD" value={formatMoney(movementMetrics.netSalesUsd, 'USD')} />
             <MetricCard title="Net encaisse CDF" value={formatMoney(movementMetrics.netSalesCdf, 'CDF')} />
-            <MetricCard title="Depenses USD" value={formatMoney(movementMetrics.expensesUsd, 'USD')} />
-            <MetricCard title="Depenses CDF" value={formatMoney(movementMetrics.expensesCdf, 'CDF')} />
+            <MetricCard title="Dépenses USD" value={formatMoney(movementMetrics.expensesUsd, 'USD')} />
+            <MetricCard title="Dépenses CDF" value={formatMoney(movementMetrics.expensesCdf, 'CDF')} />
             <MetricCard title="Brut recu USD" value={formatMoney(movementMetrics.grossSalePaymentsUsd, 'USD')} />
             <MetricCard title="Brut recu CDF" value={formatMoney(movementMetrics.grossSalePaymentsCdf, 'CDF')} />
             <MetricCard title="Monnaie rendue USD" value={formatMoney(movementMetrics.saleChangeUsd, 'USD')} />
             <MetricCard title="Monnaie rendue CDF" value={formatMoney(movementMetrics.saleChangeCdf, 'CDF')} />
             <MetricCard title="Ventes encaissees" value={String(countMovementRows(movementRows, 'SALE_PAYMENT'))} />
             <MetricCard title="Mouvements" value={String(movementRows.length)} />
-            <MetricCard title="Ventes avec ecart" value={String(settlementMetricsUsd.salesWithDifference)} />
+            <MetricCard title="Ventes avec écart" value={String(settlementMetricsUsd.salesWithDifference)} />
             <MetricCard title="Solde miettes" value={`${formatMoney(settlementMetricsUsd.netCrumbs, 'USD')} / ${formatMoney(settlementMetricsCdf.netCrumbs, 'CDF')}`} />
           </section>
 
@@ -701,7 +701,7 @@ export function CashPage() {
             <div className="cash-section-title">
               <div>
                 <h2>Dernieres sessions</h2>
-                <p className="muted-text">Sessions recentes par site, avec lecture rapide des ecarts physiques.</p>
+                <p className="muted-text">Sessions recentes par site, avec lecture rapide des écarts physiques.</p>
               </div>
               <div className="page-actions">
                 <button className="secondary-button compact-button" onClick={() => updateParams({ sessions: showAllSessions ? null : 'all', sessionPage: '1' })}>
@@ -736,8 +736,8 @@ export function CashPage() {
                     <th>Fermeture</th>
                     <th>Attendu USD</th>
                     <th>Attendu CDF</th>
-                    <th>Ecart USD</th>
-                    <th>Ecart CDF</th>
+                    <th>Écart USD</th>
+                    <th>Écart CDF</th>
                     <th>Statut</th>
                     <th>Action</th>
                   </tr>
@@ -783,10 +783,10 @@ export function CashPage() {
       {!loadingCore && !loadError && view === 'movements' && (
         <>
           <section className="cash-kpi-grid">
-            <MetricCard title="Entrees USD" value={formatMoney(movementSummary.inUsd, 'USD')} />
+            <MetricCard title="Entrées USD" value={formatMoney(movementSummary.inUsd, 'USD')} />
             <MetricCard title="Sorties USD" value={formatMoney(movementSummary.outUsd, 'USD')} />
             <MetricCard title="Net USD" value={formatMoney(movementSummary.netUsd, 'USD')} />
-            <MetricCard title="Entrees CDF" value={formatMoney(movementSummary.inCdf, 'CDF')} />
+            <MetricCard title="Entrées CDF" value={formatMoney(movementSummary.inCdf, 'CDF')} />
             <MetricCard title="Sorties CDF" value={formatMoney(movementSummary.outCdf, 'CDF')} />
             <MetricCard title="Net CDF" value={formatMoney(movementSummary.netCdf, 'CDF')} />
             <MetricCard title="Mouvements" value={String(filteredMovementRows.length)} />
@@ -796,7 +796,7 @@ export function CashPage() {
             <div className="cash-section-title">
               <div>
                 <h2>Mouvements de caisse</h2>
-                <p className="muted-text">Liste detaillee de la session selectionnee.</p>
+                <p className="muted-text">Liste detaillee de la session sélectionnée.</p>
               </div>
             </div>
             <div className="cash-filter-grid">
@@ -811,8 +811,8 @@ export function CashPage() {
                 <option value="CDF">CDF</option>
               </select>
               <select className="input compact-input" value={movementDirection} onChange={(event) => updateParams({ movementDirection: event.target.value === 'ALL' ? null : event.target.value, movementPage: '1' })}>
-                <option value="ALL">Entrees / sorties</option>
-                <option value="IN">Entrees</option>
+                <option value="ALL">Entrées / sorties</option>
+                <option value="IN">Entrées</option>
                 <option value="OUT">Sorties</option>
                 <option value="NEUTRAL">Ajustements</option>
               </select>
@@ -884,14 +884,14 @@ export function CashPage() {
       {!loadingCore && !loadError && view === 'settlement-differences' && (
         <>
           <section className="cash-kpi-grid">
-            <MetricCard title="Ventes avec ecart USD" value={String(filteredSettlementMetricsUsd.salesWithDifference)} />
+            <MetricCard title="Ventes avec écart USD" value={String(filteredSettlementMetricsUsd.salesWithDifference)} />
             <MetricCard title="Solde net USD" value={formatMoney(filteredSettlementMetricsUsd.netCrumbs, 'USD')} />
-            <MetricCard title="Ventes avec ecart CDF" value={String(filteredSettlementMetricsCdf.salesWithDifference)} />
+            <MetricCard title="Ventes avec écart CDF" value={String(filteredSettlementMetricsCdf.salesWithDifference)} />
             <MetricCard title="Solde net CDF" value={formatMoney(filteredSettlementMetricsCdf.netCrumbs, 'CDF')} />
           </section>
 
           <section className="cash-balance-grid">
-            <SettlementBlockCard title="Ecarts USD" lines={[
+            <SettlementBlockCard title="Écarts USD" lines={[
               ['Miettes positives', formatMoney(filteredSettlementMetricsUsd.positiveCrumbs, 'USD')],
               ['Miettes negatives', formatMoney(filteredSettlementMetricsUsd.negativeCrumbs, 'USD')],
               ['Solde net', formatMoney(filteredSettlementMetricsUsd.netCrumbs, 'USD')],
@@ -900,7 +900,7 @@ export function CashPage() {
               ['Reglements incomplets', formatMoney(filteredSettlementMetricsUsd.underpayments, 'USD')],
               ['Ajustements manuels', formatMoney(filteredSettlementMetricsUsd.manualAdjustments, 'USD')],
             ]} />
-            <SettlementBlockCard title="Ecarts CDF" lines={[
+            <SettlementBlockCard title="Écarts CDF" lines={[
               ['Miettes positives', formatMoney(filteredSettlementMetricsCdf.positiveCrumbs, 'CDF')],
               ['Miettes negatives', formatMoney(filteredSettlementMetricsCdf.negativeCrumbs, 'CDF')],
               ['Solde net', formatMoney(filteredSettlementMetricsCdf.netCrumbs, 'CDF')],
@@ -912,14 +912,14 @@ export function CashPage() {
           </section>
 
           <section className="card">
-            <p className="muted-text">Ces ecarts de reglement sont expliques et rattaches a des ventes. Ils sont distincts des ecarts physiques constates lors de la fermeture de caisse.</p>
+            <p className="muted-text">Ces écarts de règlement sont expliques et rattaches a des ventes. Ils sont distincts des écarts physiques constates lors de la fermeture de caisse.</p>
             <div className="cash-filter-grid">
               <select className="input compact-input" value={settlementFilter} onChange={(event) => updateParams({ settlementType: event.target.value === 'ALL' ? null : event.target.value, settlementPage: '1' })}>
                 <option value="ALL">Tous</option>
                 <option value="ROUNDING">Arrondis / miettes</option>
                 <option value="EXCHANGE_ROUNDING">Arrondis conversion</option>
                 <option value="OVERPAYMENT">Surplus</option>
-                <option value="UNDERPAYMENT">Reglements incomplets</option>
+                <option value="UNDERPAYMENT">Règlements incomplets</option>
                 <option value="ADJUSTMENT_CHANGE">Ajustements monnaie</option>
                 <option value="MANUAL_ADJUSTMENT">Ajustements manuels</option>
                 <option value="OTHER">Autres</option>
@@ -949,7 +949,7 @@ export function CashPage() {
                     <th>Remis CDF</th>
                     <th>Rendu CDF</th>
                     <th>Net CDF</th>
-                    <th>Ecart USD</th>
+                    <th>Écart USD</th>
                     <th>Type</th>
                     <th>Motif</th>
                     <th>Note</th>
@@ -958,7 +958,7 @@ export function CashPage() {
                 </thead>
                 <tbody>
                   {pagedSettlements.items.length === 0 ? (
-                    <tr><td colSpan={17}>Aucun ecart de reglement sur cette selection.</td></tr>
+                    <tr><td colSpan={17}>Aucun écart de règlement sur cette selection.</td></tr>
                   ) : pagedSettlements.items.map((sale) => (
                     <tr key={sale.saleId}>
                       <td>{formatDate(sale.saleDate)}</td>
@@ -1058,7 +1058,7 @@ function PaginationBar({ page, totalPages, onPrevious, onNext }: { page: number;
   if (totalPages <= 1) return null;
   return (
     <div className="cash-pagination">
-      <button className="secondary-button compact-button" onClick={onPrevious} disabled={page <= 1}>Precedent</button>
+      <button className="secondary-button compact-button" onClick={onPrevious} disabled={page <= 1}>Précédent</button>
       <span>Page {page} / {totalPages}</span>
       <button className="secondary-button compact-button" onClick={onNext} disabled={page >= totalPages}>Suivant</button>
     </div>
@@ -1193,7 +1193,7 @@ function buildDashboardAlerts(session: CashSession | null, movementMetrics: Retu
   }
   if (Math.abs(Number(session.closingDifferenceUsd ?? 0)) > 0 || Math.abs(Number(session.closingDifferenceCdf ?? 0)) > 0) {
     alerts.push({
-      title: 'Ecart physique',
+      title: 'Écart physique',
       value: `${formatMoney(Number(session.closingDifferenceUsd ?? 0), 'USD')} / ${formatMoney(Number(session.closingDifferenceCdf ?? 0), 'CDF')}`,
       message: 'Verifier la cloture physique de caisse.',
       tone: 'danger',
@@ -1201,16 +1201,16 @@ function buildDashboardAlerts(session: CashSession | null, movementMetrics: Retu
   }
   if (settlementMetrics.underpayments > 0) {
     alerts.push({
-      title: 'Reglements incomplets',
+      title: 'Règlements incomplets',
       value: formatMoney(settlementMetrics.underpayments, 'USD'),
       message: 'Certaines ventes ont ete validees avec un ecart de reglement.',
       tone: 'warning',
-      action: { label: 'Voir les ecarts', to: { pathname: '/cash/settlement-differences' } },
+      action: { label: 'Voir les écarts', to: { pathname: '/cash/settlement-differences' } },
     });
   }
   if (Math.abs(settlementMetrics.netCrumbs) > 0) {
     alerts.push({
-      title: 'Miettes de reglement',
+      title: 'Miettes de règlement',
       value: formatMoney(settlementMetrics.netCrumbs, 'USD'),
       message: 'Ecart explique deja rattache aux ventes, distinct du physique.',
       tone: 'success',

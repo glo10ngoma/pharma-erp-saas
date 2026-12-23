@@ -42,20 +42,20 @@ export function EntriesPage() {
     <>
       <div className="page-heading">
         <div>
-          <h1>Ecritures</h1>
-          <p className="muted">Toutes les ecritures sont affichees en devise comptable USD.</p>
+          <h1>Écritures</h1>
+          <p className="muted">Toutes les écritures sont affichees en devise comptable USD.</p>
         </div>
         <FinanceExportActions baseName="ecritures" sheetName="Ecritures" rows={exportRows} jsonData={filteredRows} disabled={filteredRows.length === 0} />
       </div>
       <FinanceKpis items={[
-        { label: 'Total debit', value: moneyUsd(totals.debit) },
-        { label: 'Total credit', value: moneyUsd(totals.credit) },
-        { label: 'Ecart', value: moneyUsd(Math.abs(totals.debit - totals.credit)), tone: Math.abs(totals.debit - totals.credit) < 0.01 ? 'success' : 'danger' },
-        { label: 'Desequilibrees', value: totals.unbalanced, tone: totals.unbalanced ? 'danger' : 'success' },
+        { label: 'Total débit', value: moneyUsd(totals.debit) },
+        { label: 'Total crédit', value: moneyUsd(totals.credit) },
+        { label: 'Écart', value: moneyUsd(Math.abs(totals.debit - totals.credit)), tone: Math.abs(totals.debit - totals.credit) < 0.01 ? 'success' : 'danger' },
+        { label: 'Déséquilibrées', value: totals.unbalanced, tone: totals.unbalanced ? 'danger' : 'success' },
       ]} />
       {post.isError && <p className="form-error">{apiErrorMessage(post.error)}</p>}
       <div className="card finance-filters finance-filters-wide">
-        <input className="input compact-input" placeholder="Rechercher numero, libelle, source..." value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input className="input compact-input" placeholder="Rechercher numéro, libelle, source..." value={search} onChange={(event) => setSearch(event.target.value)} />
         <input className="input compact-input" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         <input className="input compact-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         <select className="input compact-input" value={journalFilter} onChange={(event) => setJournalFilter(event.target.value)}><option value="ALL">Tous journaux</option>{journals.map((journal) => <option key={journal} value={journal}>{journal}</option>)}</select>
@@ -63,10 +63,10 @@ export function EntriesPage() {
         <select className="input compact-input" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}><option value="ALL">Toutes sources</option>{sources.map((source) => <option key={source} value={source}>{source}</option>)}</select>
       </div>
       <div className="card table-card">
-        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucune ecriture trouvee.</p> : (
+        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucune écriture trouvée.</p> : (
           <div className="table-wrap finance-table-wrap">
             <table className="data-table finance-table">
-              <thead><tr><th>Date</th><th>Numero</th><th>Journal</th><th>Libelle</th><th>Source</th><th>Debit</th><th>Credit</th><th>Statut</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Date</th><th>Numéro</th><th>Journal</th><th>Libelle</th><th>Source</th><th>Débit</th><th>Crédit</th><th>Statut</th><th>Actions</th></tr></thead>
               <tbody>{filteredRows.map((row) => <tr key={row.entryId} onDoubleClick={() => setSelected(row)}>
                 <td>{formatDate(row.entryDate)}</td>
                 <td><strong>{row.entryNumber}</strong></td>
@@ -102,13 +102,13 @@ function EntryDetailModal({ entry, onClose }: { entry: Entry; onClose: () => voi
         </div>
         <div className="detail-grid">
           <div><span>Statut</span><strong>{entry.status}</strong></div>
-          <div><span>Total debit</span><strong>{moneyUsd(debit)}</strong></div>
-          <div><span>Total credit</span><strong>{moneyUsd(credit)}</strong></div>
+          <div><span>Total débit</span><strong>{moneyUsd(debit)}</strong></div>
+          <div><span>Total crédit</span><strong>{moneyUsd(credit)}</strong></div>
           <div><span>Controle</span><strong>{balanceBadge(debit, credit)}</strong></div>
         </div>
         <div className="table-wrap">
           <table className="data-table finance-table">
-            <thead><tr><th>Compte</th><th>Libelle</th><th>Debit</th><th>Credit</th></tr></thead>
+            <thead><tr><th>Compte</th><th>Libelle</th><th>Débit</th><th>Crédit</th></tr></thead>
             <tbody>{(entry.lines ?? []).map((line) => <tr key={line.entryLineId}><td><strong>{line.accountCode}</strong><br /><small>{line.accountName}</small></td><td>{line.description ?? entry.description ?? '-'}</td><td className="numeric-text">{formatMoney(line.debit, 'USD')}</td><td className="numeric-text">{formatMoney(line.credit, 'USD')}</td></tr>)}</tbody>
           </table>
         </div>

@@ -43,14 +43,14 @@ export function JournalsPage() {
         <input className="input compact-input" placeholder="Code journal" value={form.journalCode} onChange={(e) => setForm({ ...form, journalCode: e.target.value })} required />
         <input className="input compact-input" placeholder="Nom journal" value={form.journalName} onChange={(e) => setForm({ ...form, journalName: e.target.value })} required />
         <select className="input compact-input" value={form.journalType} onChange={(e) => setForm({ ...form, journalType: e.target.value })}><option value="SALES">Ventes</option><option value="PURCHASES">Achats</option><option value="CASH">Caisse</option><option value="BANK">Banque</option><option value="GENERAL">OD</option><option value="INVENTORY">Stock</option></select>
-        <button className="button compact-button" disabled={create.isPending}>Creer journal</button>
+        <button className="button compact-button" disabled={create.isPending}>Créer journal</button>
       </form>
       <div className="card finance-filters">
         <input className="input compact-input" placeholder="Rechercher code, nom, type..." value={search} onChange={(event) => setSearch(event.target.value)} />
         <select className="input compact-input" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Tous types</option>{types.map((type) => <option key={type} value={type}>{type}</option>)}</select>
       </div>
       <div className="card table-card">
-        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucun journal trouve.</p> : (
+        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucun journal trouvé.</p> : (
           <div className="table-wrap finance-table-wrap">
             <table className="data-table finance-table">
               <thead><tr><th>Code</th><th>Nom journal</th><th>Type</th><th>Actif</th><th>Actions</th></tr></thead>

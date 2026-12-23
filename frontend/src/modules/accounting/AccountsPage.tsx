@@ -45,7 +45,7 @@ export function AccountsPage() {
         <input className="input compact-input" placeholder="Code compte" value={form.accountCode} onChange={(e) => setForm({ ...form, accountCode: e.target.value })} required />
         <input className="input compact-input" placeholder="Nom compte" value={form.accountName} onChange={(e) => setForm({ ...form, accountName: e.target.value })} required />
         <select className="input compact-input" value={form.accountType} onChange={(e) => setForm({ ...form, accountType: e.target.value })}><option value="ASSET">Actif</option><option value="LIABILITY">Passif</option><option value="EQUITY">Capitaux</option><option value="REVENUE">Produit</option><option value="EXPENSE">Charge</option></select>
-        <button className="button compact-button" disabled={create.isPending}>Creer compte</button>
+        <button className="button compact-button" disabled={create.isPending}>Créer compte</button>
       </form>
       <div className="card finance-filters">
         <input className="input compact-input" placeholder="Rechercher code, nom, type..." value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -53,7 +53,7 @@ export function AccountsPage() {
         <select className="input compact-input" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value)}><option value="ALL">Tous statuts</option><option value="true">Actifs</option><option value="false">Inactifs</option></select>
       </div>
       <div className="card table-card">
-        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucun compte trouve.</p> : (
+        {query.isLoading ? 'Chargement...' : filteredRows.length === 0 ? <p className="empty-state">Aucun compte trouvé.</p> : (
           <div className="table-wrap finance-table-wrap">
             <table className="data-table finance-table">
               <thead><tr><th>Code</th><th>Nom compte</th><th>Type</th><th>Parent</th><th>Actif</th><th>Actions</th></tr></thead>

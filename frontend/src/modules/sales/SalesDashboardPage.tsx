@@ -121,10 +121,10 @@ export function SalesDashboardPage() {
         <div>
           <span className="breadcrumb">Ventes</span>
           <h2>Dashboard</h2>
-          <p>Synthese decisionnelle des ventes, encaissements et performances du module.</p>
+          <p>Synthese décisionnelle des ventes, encaissements et performances du module.</p>
         </div>
         <div className="sales-dashboard-hero-meta">
-          <div><span>Periode</span><strong>{periodLabel(period, periodRange.from, periodRange.to)}</strong></div>
+          <div><span>Période</span><strong>{periodLabel(period, periodRange.from, periodRange.to)}</strong></div>
           <div><span>Site</span><strong>{selectedSite?.siteName ?? 'Tous les sites'}</strong></div>
           <div><span>Maj</span><strong>{dashboard ? formatDate(new Date()) : '-'}</strong></div>
         </div>
@@ -136,8 +136,8 @@ export function SalesDashboardPage() {
           <button className={`filter-pill ${period === 'yesterday' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('yesterday')}>Hier</button>
           <button className={`filter-pill ${period === 'week' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('week')}>Cette semaine</button>
           <button className={`filter-pill ${period === 'month' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('month')}>Ce mois</button>
-          <button className={`filter-pill ${period === 'previous-month' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('previous-month')}>Mois precedent</button>
-          <button className={`filter-pill ${period === 'custom' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('custom')}>Personnalise</button>
+          <button className={`filter-pill ${period === 'previous-month' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('previous-month')}>Mois précédent</button>
+          <button className={`filter-pill ${period === 'custom' ? 'active' : ''}`} type="button" onClick={() => applyPeriod('custom')}>Personnalisé</button>
         </div>
         <div className="sales-dashboard-filter-grid">
           <select className="input compact-input" value={siteId} onChange={(event) => { setSiteId(event.target.value); updateSearch({ siteId: event.target.value || undefined }); }}>
@@ -207,13 +207,13 @@ export function SalesDashboardPage() {
               <Kpi title="Articles vendus" value={String(kpis?.itemsSold ?? 0)} />
               <Kpi title="Rendu USD" value={formatMoney(kpis?.changeUsd ?? 0, 'USD')} />
               <Kpi title="Rendu FC" value={formatMoney(kpis?.changeCdf ?? 0, 'CDF', 'FC')} />
-              <Kpi title="Ecarts de reglement" value={formatMoney(kpis?.settlementDifferenceUsd ?? 0, 'USD')} />
+              <Kpi title="Écarts de règlement" value={formatMoney(kpis?.settlementDifferenceUsd ?? 0, 'USD')} />
               <Kpi title="Ventes annulees" value={String(kpis?.cancelledCount ?? 0)} />
             </div>
           </details>
 
           <section className="sales-dashboard-charts">
-            <ChartCard title="Evolution des ventes">
+            <ChartCard title="Évolution des ventes">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={trend} margin={{ top: 10, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -228,7 +228,7 @@ export function SalesDashboardPage() {
               </ResponsiveContainer>
             </ChartCard>
 
-            <ChartCard title="Repartition des ventes par mode">
+            <ChartCard title="Répartition des ventes par mode">
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
                   <Pie data={dashboard.modeData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={48} paddingAngle={4}>
@@ -240,7 +240,7 @@ export function SalesDashboardPage() {
               </ResponsiveContainer>
             </ChartCard>
 
-            <ChartCard title="Repartition des encaissements">
+            <ChartCard title="Répartition des encaissements">
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
                   <Pie data={dashboard.paymentData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={58} paddingAngle={4}>
@@ -269,9 +269,9 @@ export function SalesDashboardPage() {
             <div className="card">
               <h3>Alertes rapides</h3>
               {kpis?.settlementDifferenceUsd ? (
-                <p className="form-error">Des ecarts de reglement sont presentes sur la periode selectionnee.</p>
+                <p className="form-error">Des écarts de règlement sont presentes sur la période sélectionnée.</p>
               ) : (
-                <p className="empty-state">Aucune alerte majeure sur la periode selectionnee.</p>
+                <p className="empty-state">Aucune alerte majeure sur la période sélectionnée.</p>
               )}
             </div>
           </section>

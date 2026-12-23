@@ -160,7 +160,7 @@ function SalesReportView({
   }
 
   if (!snapshot) {
-    return <div className="card"><p className="empty-state">Aucune donnee de rapport disponible.</p></div>;
+    return <div className="card"><p className="empty-state">Aucune donnée de rapport disponible.</p></div>;
   }
 
   const totals = [
@@ -204,7 +204,7 @@ function SalesReportView({
       </section>
 
       <section className="sales-report-sections">
-        <ReportSection title="Evolution des ventes">
+        <ReportSection title="Évolution des ventes">
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={snapshot.trendData}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -219,7 +219,7 @@ function SalesReportView({
           </ResponsiveContainer>
         </ReportSection>
 
-        <ReportSection title="Repartition des ventes par mode">
+        <ReportSection title="Répartition des ventes par mode">
           <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie data={snapshot.modeData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={46} paddingAngle={4}>
@@ -231,7 +231,7 @@ function SalesReportView({
           </ResponsiveContainer>
         </ReportSection>
 
-        <ReportSection title="Repartition des encaissements">
+        <ReportSection title="Répartition des encaissements">
           <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie data={snapshot.paymentData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={58} paddingAngle={4}>
@@ -290,7 +290,7 @@ function SalesReportView({
 
         <ReportSection title="Alertes et anomalies">
           {snapshot.summary.settlementDifferenceUsd ? (
-            <p className="form-error">Des ecarts de reglement sont presents sur la periode.</p>
+            <p className="form-error">Des écarts de règlement sont presents sur la période.</p>
           ) : (
             <p className="empty-state">Aucune alerte majeure.</p>
           )}

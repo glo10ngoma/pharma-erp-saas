@@ -23,7 +23,7 @@ export function CashDashboardCharts({ movements }: { movements: CashMovement[] }
         <h3>Encaissements nets par heure</h3>
         <p className="muted-text">Lecture distincte des encaissements USD et CDF sur la session.</p>
         {hourly.length === 0 ? (
-          <p className="empty-state">Aucune donnee disponible pour cette session.</p>
+          <p className="empty-state">Aucune donnée disponible pour cette session.</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={hourly}>
@@ -40,10 +40,10 @@ export function CashDashboardCharts({ movements }: { movements: CashMovement[] }
       </div>
 
       <div className="card cash-chart-card">
-        <h3>Repartition des mouvements</h3>
-        <p className="muted-text">Paiements, monnaie rendue, depenses, entrees, sorties et ajustements utiles.</p>
+        <h3>Répartition des mouvements</h3>
+        <p className="muted-text">Paiements, monnaie rendue, depenses, entrées, sorties et ajustements utiles.</p>
         {categories.length === 0 ? (
-          <p className="empty-state">Aucune donnee disponible pour cette session.</p>
+          <p className="empty-state">Aucune donnée disponible pour cette session.</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={categories}>
