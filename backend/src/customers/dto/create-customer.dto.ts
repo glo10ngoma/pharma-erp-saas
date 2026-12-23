@@ -1,9 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export class CreateCustomerDto {
   @ApiProperty({ example: 'CLI-001' })
   @IsString()
+  @IsNotEmpty()
   customerCode: string;
 
   @ApiProperty({ example: 'Client Demo' })

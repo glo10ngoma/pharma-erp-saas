@@ -23,7 +23,7 @@ export function CustomersPage() {
   const nextCode = useQuery({ queryKey: ['next-code', 'customers', modalOpen], enabled: modalOpen && can('customers.create'), queryFn: async () => (await codeGeneratorService.next('customers')).data.code });
   const create = useMutation({ mutationFn: referenceService.customers.create, onSuccess: () => { setCode(''); setName(''); setPhone(''); setEmail(''); setModalOpen(false); qc.invalidateQueries({ queryKey: ['customers'] }); } });
   function openModal() { setCode(nextCode.data ?? ''); setModalOpen(true); }
-  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); create.mutate({ customerCode, customerName, phone: phone || undefined, email: email || undefined, customerType }); }
+  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); create.mutate({ customerCode: customerCode || nextCode.data || '', customerName, phone: phone || undefined, email: email || undefined, customerType }); }
   const rows = filterRows(query.data ?? [], search, (row) => [row.customerCode, row.customerName, row.customerType, row.phone, row.email]);
   const summary = summarizeActive(query.data ?? []);
   const exportRows = useMemo(() => [['Code', 'Nom', 'Telephone', 'Email', 'Type client', 'Statut'], ...rows.map((row) => [row.customerCode, row.customerName, row.phone ?? '-', row.email ?? '-', row.customerType, row.isActive ? 'Actif' : 'Inactif'])], [rows]);

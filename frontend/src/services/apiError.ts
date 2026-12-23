@@ -14,6 +14,8 @@ const LABELS: Record<string, string> = {
   CASH_REGISTER_REQUIRED: 'Choisissez la caisse à ouvrir.',
   CASH_REGISTER_SESSION_ALREADY_OPEN: 'Cette caisse est déjà ouverte par un autre caissier. Choisissez une autre caisse ou demandez au responsable d’en ajouter une.',
   CASH_REGISTER_IN_USE: 'Cette caisse a une session ouverte : fermez-la avant de la désactiver.',
+  SUPPLIER_CODE_ALREADY_EXISTS: 'Ce code fournisseur existe déjà dans cette organisation.',
+  CUSTOMER_CODE_ALREADY_EXISTS: 'Ce code client existe déjà dans cette organisation.',
   CASH_REGISTER_NAME_ALREADY_EXISTS: 'Une caisse porte déjà ce nom sur ce site.',
   CASH_DISCREPANCY_REASON_REQUIRED: 'L’écart dépasse la tolérance : indiquez le motif de l’écart.',
   CASH_REVIEW_NOT_PENDING: 'Cet écart n’est pas en attente de validation.',
