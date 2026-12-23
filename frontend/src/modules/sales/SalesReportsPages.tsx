@@ -6,11 +6,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -30,8 +25,6 @@ import {
   type SalesDaySnapshot,
 } from './sales-module-utils';
 
-const COLORS = ['#0f766e', '#2563eb', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981'];
-
 export function YesterdaySalesReportPage() {
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('siteId') || '';
@@ -43,7 +36,7 @@ export function YesterdaySalesReportPage() {
     queryKey: ['sales-report-yesterday', range.from, range.to, siteId],
     queryFn: async () => loadSalesSnapshot({
       title: "Rapport ventes d'hier",
-      subtitle: `Ventes valides du ${formatDate(range.from)}`,
+      subtitle: `Ventes validées du ${formatDate(range.from)}`,
       period: 'yesterday',
       from: range.from,
       to: range.to,
@@ -83,8 +76,8 @@ export function EndOfDaySalesReportPage() {
   const report = useQuery({
     queryKey: ['sales-report-end-of-day', reportParams.from, reportParams.to, reportParams.siteId],
     queryFn: async () => loadSalesSnapshot({
-      title: 'Rapport fin de journee',
-      subtitle: `Synthese ${formatDate(from || new Date())}`,
+      title: 'Rapport fin de journée',
+      subtitle: `Synthèse ${formatDate(from || new Date())}`,
       period,
       from: reportParams.from || salesPeriodRange('today').from,
       to: reportParams.to || salesPeriodRange('today').to,
@@ -108,8 +101,8 @@ export function EndOfDaySalesReportPage() {
 
   return (
     <SalesReportView
-      title="Rapport fin de journee"
-      subtitle={`Periode : ${formatDate(from || salesPeriodRange('today').from)} - ${selectedSite?.siteName ?? 'Tous les sites'}`}
+      title="Rapport fin de journée"
+      subtitle={`Période : ${formatDate(from || salesPeriodRange('today').from)} - ${selectedSite?.siteName ?? 'Tous les sites'}`}
       snapshot={report.data}
       loading={report.isLoading}
       error={report.isError ? apiErrorMessage(report.error) : ''}
@@ -128,6 +121,17 @@ export function EndOfDaySalesReportPage() {
       )}
     />
   );
+}
+
+const axisTick = { fill: 'var(--muted)', fontSize: 12 };
+const tooltipProps = {
+  contentStyle: { background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 8, color: 'var(--text)', fontSize: 13 },
+  cursor: { fill: 'var(--surface-soft)' },
+};
+
+function saleHour(sale: { validatedAt?: string | null; createdAt?: string; saleDate: string }) {
+  const date = new Date(sale.validatedAt ?? sale.createdAt ?? sale.saleDate);
+  return Number.isNaN(date.getTime()) ? null : date.getHours();
 }
 
 function SalesReportView({
@@ -152,120 +156,182 @@ function SalesReportView({
   toolbar?: ReactNode;
 }) {
   if (loading) {
-    return <div className="card"><p className="loading-state">Chargement du rapport...</p></div>;
+    return <div className="rpt"><div className="card"><p className="loading-state">Chargement du rapport...</p></div></div>;
   }
 
   if (error) {
-    return <div className="card"><p className="form-error">{error}</p><button className="ghost-button compact-button" type="button" onClick={onRefresh}>Reessayer</button></div>;
+    return <div className="rpt"><div className="card"><p className="form-error">{error}</p><button className="ghost-button compact-button" type="button" onClick={onRefresh}>Réessayer</button></div></div>;
   }
 
   if (!snapshot) {
-    return <div className="card"><p className="empty-state">Aucune donnée de rapport disponible.</p></div>;
+    return <div className="rpt"><div className="card"><p className="empty-state">Aucune donnée de rapport disponible.</p></div></div>;
   }
 
-  const totals = [
-    { label: 'CA net', value: formatMoney(snapshot.summary.revenueNet ?? 0, 'USD') },
-    { label: 'Ventes validees', value: String(snapshot.summary.saleCount ?? 0) },
-    { label: 'Panier moyen', value: formatMoney(snapshot.summary.averageBasket ?? 0, 'USD') },
-    { label: 'Encaisse USD', value: formatMoney(snapshot.summary.receivedUsd ?? 0, 'USD') },
-    { label: 'Encaisse FC', value: formatMoney(snapshot.summary.receivedCdf ?? 0, 'CDF', 'FC') },
-    { label: 'Articles vendus', value: String(snapshot.summary.itemsSold ?? 0) },
+  const s = snapshot.summary;
+  const sameDay = snapshot.from === snapshot.to;
+  const hourly = sameDay
+    ? Array.from({ length: 24 }, (_, hour) => ({ label: `${String(hour).padStart(2, '0')}h`, revenue: 0, count: 0, hour }))
+    : [];
+  if (sameDay) {
+    for (const sale of snapshot.sales) {
+      const hour = saleHour(sale);
+      if (hour === null) continue;
+      hourly[hour].count += 1;
+      hourly[hour].revenue += Number(sale.totalAmount ?? 0);
+    }
+  }
+  const activeHours = hourly.filter((row) => row.count > 0);
+  const firstHour = activeHours.length ? Math.max(0, activeHours[0].hour - 1) : 7;
+  const lastHour = activeHours.length ? Math.min(23, activeHours[activeHours.length - 1].hour + 1) : 20;
+  const trend = sameDay ? hourly.slice(firstHour, lastHour + 1) : snapshot.trendData;
+  const hasTrend = trend.some((row) => row.count > 0 || row.revenue > 0);
+  const peak = hasTrend ? trend.reduce((best, row) => (row.revenue > best.revenue ? row : best), trend[0]) : null;
+
+  const cashiers = Array.from(
+    snapshot.sales.reduce((map, sale) => {
+      const name = sale.createdByName || 'Non renseigné';
+      map.set(name, (map.get(name) ?? 0) + 1);
+      return map;
+    }, new Map<string, number>()),
+  ).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 6);
+
+  const modeTotal = snapshot.modeData.reduce((sum, row) => sum + row.value, 0);
+  const paymentTotal = snapshot.paymentData.filter((row) => row.name !== 'Rendus').reduce((sum, row) => sum + row.value, 0);
+  const patientTotal = snapshot.saleBreakdown.reduce((sum, row) => sum + row.patientAmount, 0);
+  const insuranceTotal = snapshot.saleBreakdown.reduce((sum, row) => sum + row.insuranceAmount, 0);
+  const coverTotal = patientTotal + insuranceTotal;
+
+  const attention: Array<{ label: string; value: string; tone: 'danger' | 'warning' | 'ok' }> = [
+    { label: 'Écarts de règlement', value: s.settlementDifferenceUsd ? formatMoney(s.settlementDifferenceUsd, 'USD') : 'Aucun', tone: s.settlementDifferenceUsd ? 'danger' : 'ok' },
+    { label: 'Ventes annulées', value: String(s.cancelledCount), tone: s.cancelledCount ? 'warning' : 'ok' },
+    { label: 'Avances à livrer', value: String(s.advancePendingCount), tone: s.advancePendingCount ? 'warning' : 'ok' },
+    { label: 'Monnaie rendue', value: `${formatMoney(s.changeUsd, 'USD')} · ${formatMoney(s.changeCdf, 'CDF', 'FC')}`, tone: 'ok' },
   ];
 
   return (
-    <>
-      <section className="card sales-report-page-hero">
+    <div className="rpt">
+      <header className="rpt-head">
         <div>
-          <span className="breadcrumb">Ventes</span>
-          <h2>{title}</h2>
-          <p>{subtitle}</p>
+          <p className="rpt-kicker">Rapport de ventes · {snapshot.siteLabel}</p>
+          <h1>{title}</h1>
+          <p className="rpt-sub">{subtitle}</p>
         </div>
-        <div className="sales-report-toolbar">
-          <button className="ghost-button compact-button" type="button" onClick={onRefresh}>Actualiser</button>
-          <button className="ghost-button compact-button" type="button" onClick={() => window.print()}>Imprimer</button>
-          <button className="ghost-button compact-button" type="button" onClick={() => exportSalesSnapshot(snapshot, 'xlsx')}>Excel</button>
-          <button className="ghost-button compact-button" type="button" onClick={() => exportSalesSnapshot(snapshot, 'csv')}>CSV</button>
-          <button className="ghost-button compact-button" type="button" onClick={() => exportSalesSnapshot(snapshot, 'json')}>JSON</button>
-          <select className="input compact-input" value={currencyView} onChange={(event) => onCurrencyViewChange(event.target.value as 'USD' | 'CDF')}>
-            <option value="USD">Vue USD</option>
-            <option value="CDF">Vue FC</option>
-          </select>
-          {toolbar}
-        </div>
-      </section>
-
-      <section className="sales-report-overview">
-        {totals.map((item) => (
-          <div className="card sales-report-tile" key={item.label}>
-            <span>{item.label}</span>
-            <strong>{item.value}</strong>
+        <div className="rpt-actions no-print">
+          <div className="dash-segments" role="group" aria-label="Devise d'affichage">
+            <button type="button" className={currencyView === 'USD' ? 'is-on' : ''} onClick={() => onCurrencyViewChange('USD')}>USD</button>
+            <button type="button" className={currencyView === 'CDF' ? 'is-on' : ''} onClick={() => onCurrencyViewChange('CDF')}>FC</button>
           </div>
-        ))}
+          <button className="secondary-button" type="button" onClick={onRefresh}>Actualiser</button>
+          <button className="secondary-button" type="button" onClick={() => window.print()}>Imprimer</button>
+          <button className="secondary-button" type="button" onClick={() => exportSalesSnapshot(snapshot, 'xlsx')}>Excel</button>
+          <button className="secondary-button" type="button" onClick={() => exportSalesSnapshot(snapshot, 'csv')}>CSV</button>
+        </div>
+      </header>
+
+      {toolbar && <div className="rpt-filters no-print">{toolbar}</div>}
+
+      <section className="rpt-summary">
+        <div className="card rpt-hero">
+          <span>Chiffre d'affaires net</span>
+          <strong>{formatMoney(s.revenueNet, 'USD')}</strong>
+          <p>{s.saleCount} vente{s.saleCount > 1 ? 's' : ''} · panier moyen {formatMoney(s.averageBasket, 'USD')}</p>
+          {peak && peak.revenue > 0 && <p className="rpt-peak">Pic : {peak.label} · {formatMoney(peak.revenue, 'USD')}</p>}
+        </div>
+        <div className="rpt-tiles">
+          <div className="card rpt-tile"><span>Encaissé USD</span><strong>{formatMoney(s.receivedUsd, 'USD')}</strong></div>
+          <div className="card rpt-tile"><span>Encaissé FC</span><strong>{formatMoney(s.receivedCdf, 'CDF', 'FC')}</strong></div>
+          <div className="card rpt-tile"><span>Articles vendus</span><strong>{s.itemsSold}</strong></div>
+          <div className="card rpt-tile"><span>Ventes immédiates</span><strong>{s.immediateSaleCount}</strong></div>
+          <div className="card rpt-tile"><span>Ventes en avance</span><strong>{s.advanceSaleCount}</strong></div>
+          <div className="card rpt-tile"><span>Ventes annulées</span><strong>{s.cancelledCount}</strong></div>
+        </div>
       </section>
 
-      <section className="sales-report-sections">
-        <ReportSection title="Évolution des ventes">
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={snapshot.trendData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="label" />
-              <YAxis yAxisId="left" />
-              <YAxis yAxisId="right" orientation="right" />
-              <Tooltip formatter={(value, name) => (name === 'count' ? [value, 'Ventes'] : [formatMoney(Number(value), 'USD'), 'CA'])} />
-              <Legend />
-              <Line yAxisId="left" dataKey="count" stroke="#2563eb" type="monotone" />
-              <Line yAxisId="right" dataKey="revenue" stroke="#0f766e" type="monotone" />
-            </LineChart>
-          </ResponsiveContainer>
+      <section className="rpt-grid">
+        <ReportSection title={sameDay ? 'Chiffre d\'affaires par heure' : 'Chiffre d\'affaires par jour'} wide>
+          {hasTrend ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: 'var(--line-strong)' }} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={56} />
+                <Tooltip {...tooltipProps} formatter={(value, name) => (name === 'revenue' ? [formatMoney(Number(value), 'USD'), 'CA'] : [value, 'Ventes'])} />
+                <Bar dataKey="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : <p className="empty-state">Aucune vente sur la période.</p>}
         </ReportSection>
 
-        <ReportSection title="Répartition des ventes par mode">
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={snapshot.modeData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={46} paddingAngle={4}>
-                {snapshot.modeData.map((entry, index) => <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />)}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
+        <ReportSection title="Par mode de vente">
+          {modeTotal > 0 ? <SplitBar rows={snapshot.modeData.map((row) => ({ label: row.name, value: row.value, text: `${row.value}` }))} /> : <p className="empty-state">Aucune vente.</p>}
         </ReportSection>
 
-        <ReportSection title="Répartition des encaissements">
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={snapshot.paymentData} dataKey="value" nameKey="name" outerRadius={90} innerRadius={58} paddingAngle={4}>
-                {snapshot.paymentData.map((entry, index) => <Cell key={entry.name} fill={COLORS[(index + 2) % COLORS.length]} />)}
-              </Pie>
-              <Tooltip formatter={(value) => formatMoney(Number(value), currencyView)} />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
+        <ReportSection title="Part patient et assurance">
+          {coverTotal > 0 ? (
+            <SplitBar rows={[
+              { label: 'Part patient', value: patientTotal, text: formatMoney(patientTotal, 'USD') },
+              { label: 'Part assurance', value: insuranceTotal, text: formatMoney(insuranceTotal, 'USD') },
+            ]} />
+          ) : <p className="empty-state">Aucune vente.</p>}
         </ReportSection>
 
-        <ReportSection title="Top articles vendus">
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={snapshot.topProducts.slice(0, 5)} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" />
-              <YAxis dataKey="name" type="category" width={140} />
-              <Tooltip formatter={(value) => [formatMoney(Number(value), 'USD'), 'CA']} />
-              <Bar dataKey="revenue" fill="#10b981" />
-            </BarChart>
-          </ResponsiveContainer>
+        <ReportSection title={`Encaissements (${currencyView === 'USD' ? 'USD' : 'FC'})`}>
+          {paymentTotal > 0 ? (
+            <SplitBar rows={snapshot.paymentData.filter((row) => row.name !== 'Rendus' && row.value > 0).map((row) => ({ label: row.name, value: row.value, text: formatMoney(row.value, currencyView, currencyView === 'CDF' ? 'FC' : undefined) }))} />
+          ) : <p className="empty-state">Aucun encaissement.</p>}
         </ReportSection>
-      </section>
 
-      <section className="sales-report-sections">
-        <ReportSection title="Ventes recentes">
+        <ReportSection title="Top articles">
+          {snapshot.topProducts.length === 0 ? <p className="empty-state">Aucune vente.</p> : (
+            <ResponsiveContainer width="100%" height={Math.max(160, Math.min(5, snapshot.topProducts.length) * 44)}>
+              <BarChart data={snapshot.topProducts.slice(0, 5)} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
+                <CartesianGrid horizontal={false} stroke="var(--line)" />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" width={150} tick={axisTick} tickLine={false} axisLine={false} />
+                <Tooltip {...tooltipProps} formatter={(value) => [formatMoney(Number(value), 'USD'), 'CA']} />
+                <Bar dataKey="revenue" radius={[0, 4, 4, 0]} maxBarSize={22}>
+                  {snapshot.topProducts.slice(0, 5).map((row) => <Cell key={row.name} fill="var(--primary)" />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ReportSection>
+
+        <ReportSection title="Ventes par caissier">
+          {cashiers.length === 0 ? <p className="empty-state">Aucune vente.</p> : (
+            <ul className="rpt-rank">
+              {cashiers.map((row) => (
+                <li key={row.name}>
+                  <span>{row.name}</span>
+                  <span className="rpt-rank-bar"><i style={{ width: `${(row.count / cashiers[0].count) * 100}%` }} /></span>
+                  <strong>{row.count}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ReportSection>
+
+        <ReportSection title="Points d'attention">
+          <ul className="rpt-attention">
+            {attention.map((row) => (
+              <li key={row.label} className={`is-${row.tone}`}>
+                <span>{row.label}</span>
+                <strong>{row.value}</strong>
+              </li>
+            ))}
+          </ul>
+        </ReportSection>
+
+        <ReportSection title="Dernières ventes" wide>
           {snapshot.sales.length === 0 ? (
-            <p className="empty-state">Aucune vente validee.</p>
+            <p className="empty-state">Aucune vente validée.</p>
           ) : (
             <div className="table-wrap">
               <table className="data-table sales-module-table">
                 <thead>
                   <tr>
-                    <th>N vente</th>
+                    <th>N° vente</th>
+                    <th>Heure</th>
                     <th>Client</th>
                     <th>Type</th>
                     <th>Mode</th>
@@ -273,43 +339,54 @@ function SalesReportView({
                   </tr>
                 </thead>
                 <tbody>
-                  {snapshot.sales.slice(0, 10).map((sale) => (
-                    <tr key={sale.saleId}>
-                      <td>{sale.saleNumber}</td>
-                      <td>{sale.customerName || sale.organizationName || 'Comptoir'}</td>
-                      <td><span className={`badge ${sale.saleType === 'INSURANCE' ? 'badge-info' : 'badge-success'}`}>{sale.saleType}</span></td>
-                      <td><span className={`badge ${sale.saleMode === 'ADVANCE' ? 'badge-warning' : 'badge-success'}`}>{sale.saleMode === 'ADVANCE' ? 'AVANCE' : 'IMMEDIATE'}</span></td>
-                      <td className="numeric-text">{formatMoney(sale.totalAmount, sale.currencyCode ?? 'USD', sale.currencySymbol)}</td>
-                    </tr>
-                  ))}
+                  {snapshot.sales.slice(0, 10).map((sale) => {
+                    const hour = new Date(sale.validatedAt ?? sale.createdAt ?? sale.saleDate);
+                    return (
+                      <tr key={sale.saleId}>
+                        <td><strong>{sale.saleNumber}</strong></td>
+                        <td>{Number.isNaN(hour.getTime()) ? '-' : hour.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td>{sale.customerName || sale.organizationName || 'Comptoir'}</td>
+                        <td><span className={`badge ${sale.saleType === 'INSURANCE' ? 'badge-info' : 'badge-success'}`}>{sale.saleType === 'INSURANCE' ? 'Assurance' : 'Comptant'}</span></td>
+                        <td><span className={`badge ${sale.saleMode === 'ADVANCE' ? 'badge-warning' : 'badge-success'}`}>{sale.saleMode === 'ADVANCE' ? 'Avance' : 'Immédiate'}</span></td>
+                        <td className="numeric-text">{formatMoney(sale.totalAmount, sale.currencyCode ?? 'USD', sale.currencySymbol)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </ReportSection>
-
-        <ReportSection title="Alertes et anomalies">
-          {snapshot.summary.settlementDifferenceUsd ? (
-            <p className="form-error">Des écarts de règlement sont presents sur la période.</p>
-          ) : (
-            <p className="empty-state">Aucune alerte majeure.</p>
-          )}
-          {snapshot.cashBreakdown.length > 0 && (
-            <div className="sales-report-cash-flow">
-              {snapshot.cashBreakdown.slice(0, 6).map((item) => (
-                <span className="badge badge-muted" key={item.movementType}>{item.movementType}: {item.count} ({formatMoney(item.amount, 'USD')})</span>
-              ))}
-            </div>
-          )}
-        </ReportSection>
       </section>
-    </>
+    </div>
   );
 }
 
-function ReportSection({ title, children }: { title: string; children: ReactNode }) {
+function SplitBar({ rows }: { rows: Array<{ label: string; value: number; text: string }> }) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
+  const tones = ['var(--primary)', 'var(--accent)', 'var(--warning)', 'var(--muted)'];
   return (
-    <div className="card sales-report-section">
+    <div className="rpt-split">
+      <div className="rpt-split-bar" role="img" aria-label={rows.map((row) => `${row.label} ${row.text}`).join(', ')}>
+        {rows.map((row, index) => row.value > 0 && <i key={row.label} style={{ flexGrow: row.value, background: tones[index % tones.length] }} />)}
+      </div>
+      <ul>
+        {rows.map((row, index) => (
+          <li key={row.label}>
+            <span className="rpt-dot" style={{ background: tones[index % tones.length] }} />
+            <span>{row.label}</span>
+            <strong>{row.text}</strong>
+            <em>{Math.round((row.value / total) * 100)} %</em>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ReportSection({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={`card rpt-section${wide ? ' is-wide' : ''}`}>
       <h3>{title}</h3>
       {children}
     </div>

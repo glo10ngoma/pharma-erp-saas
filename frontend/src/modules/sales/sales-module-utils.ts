@@ -395,7 +395,7 @@ function buildSalesTrend(sales: Sale[], period: PeriodPreset, from: string, to: 
 
 function buildSaleModeData(summary: Partial<SalesSummary>) {
   return [
-    { name: 'Immed. / CASH', value: Number(summary.immediateSaleCount ?? 0) },
+    { name: 'Immédiates', value: Number(summary.immediateSaleCount ?? 0) },
     { name: 'Avances', value: Number(summary.advanceSaleCount ?? 0) },
   ];
 }
@@ -420,7 +420,7 @@ function buildPaymentData(cashBreakdown: Array<{ movementType: string; count: nu
 function cashMovementLabel(movementType: string) {
   if (movementType.includes('SALE_PAYMENT')) return 'Paiements';
   if (movementType.includes('SALE_CHANGE')) return 'Rendus';
-  if (movementType.includes('RECEIVABLE_PAYMENT')) return 'Creances';
+  if (movementType.includes('RECEIVABLE_PAYMENT')) return 'Créances';
   if (movementType.includes('PURCHASE_REFUND')) return 'Avoirs';
   if (movementType.includes('ADVANCE')) return 'Avances';
   if (movementType.includes('CASH_IN')) return 'Entrees';
