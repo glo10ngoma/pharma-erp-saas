@@ -1431,8 +1431,14 @@ export class SalesRepository {
          LIMIT 1`,
         [user.tenantId, sale.site_id, user.userId, dto.cashSessionId ?? null],
       );
-      if (dto.cashSessionId && !session.rows[0]) {
-        throw new Error(options.cashSessionMissingErrorCode ?? 'CASH_SESSION_CLOSED_AFTER_OFFLINE_SALE');
+      if (!session.rows[0]) {
+        // Un encaissement sans session de caisse ouverte ne laisserait aucun mouvement de caisse :
+        // la vente est refusée plutôt que validée sans trace.
+        throw new Error(
+          dto.cashSessionId
+            ? (options.cashSessionMissingErrorCode ?? 'CASH_SESSION_CLOSED_AFTER_OFFLINE_SALE')
+            : 'CASH_SESSION_NOT_OPEN',
+        );
       }
       if (session.rows[0]) {
         activeCashSession = session.rows[0];

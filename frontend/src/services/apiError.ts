@@ -9,6 +9,7 @@ const LABELS: Record<string, string> = {
   PURCHASE_STOCK_UNIT_MISMATCH: 'L’unité de stock de cette ligne diffère de la fiche article. Vérifiez l’unité et la conversion avant de poursuivre.',
   STOCK_UNIT_NOT_IN_TENANT: "L unite stock selectionnee n appartient pas a ce tenant.",
   SALE_NOT_DRAFT: 'Cette vente n est plus modifiable.',
+  CASH_SESSION_NOT_OPEN: 'Aucune session de caisse ouverte : ouvrez la caisse avant d’encaisser cette vente.',
   CASH_SESSION_ALREADY_OPEN: 'Une session caisse est deja ouverte pour ce site.',
   WORKSTATION_SESSION_ALREADY_OPEN: 'Une session caisse est deja ouverte pour ce poste.',
   INVALID_OPENING_BALANCE: 'Les montants initiaux doivent etre superieurs ou egaux a 0.',

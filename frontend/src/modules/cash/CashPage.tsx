@@ -307,6 +307,12 @@ export function CashPage() {
   const pagedSettlements = useMemo(() => paginate(filteredSettlementRows, settlementPage, SETTLEMENT_PAGE_SIZE), [filteredSettlementRows, settlementPage]);
   const pagedSessions = useMemo(() => paginate(filteredSessions, sessionPage, 10), [filteredSessions, sessionPage]);
   const recentSessions = useMemo(() => filteredSessions.slice(0, 5), [filteredSessions]);
+  const staleSessions = useMemo(
+    () => sessionsForSite
+      .filter((session) => session.status === 'OPEN' && Date.now() - new Date(session.openedAt).getTime() > 24 * 3600 * 1000)
+      .sort((a, b) => a.openedAt.localeCompare(b.openedAt)),
+    [sessionsForSite],
+  );
 
   useEffect(() => {
     if (!currentSession && dashboardAction && dashboardAction !== 'open') {
@@ -456,6 +462,20 @@ export function CashPage() {
 
       {!loadingCore && !loadError && view === 'dashboard' && (
         <>
+          {staleSessions.length > 0 && (
+            <section className="card cash-stale-sessions" role="alert">
+              <h2>Sessions oubliées ({staleSessions.length})</h2>
+              <p className="muted-text">Ces sessions sont ouvertes depuis plus de 24 h. Elles doivent être fermées après comptage.</p>
+              <ul>
+                {staleSessions.map((session) => (
+                  <li key={session.cashSessionId}>
+                    <strong>{session.userName ?? 'Utilisateur'}</strong> · ouverte le {new Date(session.openedAt).toLocaleString('fr-FR')} ({Math.floor((Date.now() - new Date(session.openedAt).getTime()) / 86400000)} j)
+                    {' '}<button className="secondary-button compact-button" onClick={() => updateParams({ sessionId: session.cashSessionId })}>Voir</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="card cash-quick-actions">
             <div className="cash-section-title">
               <div>

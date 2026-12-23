@@ -1332,3 +1332,9 @@ button, input, select, textarea {
   .rpt .badge-warning { background: #fdeccb !important; }
   .rpt .badge-info { background: #e1ebfc !important; }
 }
+
+/* Caisse : sessions oubliées */
+.cash-stale-sessions { border-color: var(--warning); background: var(--warning-soft); }
+.cash-stale-sessions h2 { margin: 0 0 4px; }
+.cash-stale-sessions ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.cash-stale-sessions li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
