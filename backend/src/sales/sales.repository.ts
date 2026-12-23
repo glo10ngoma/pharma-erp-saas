@@ -9,6 +9,7 @@ import { ConfirmPickupDto } from './dto/confirm-pickup.dto';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { ListSalesDto } from './dto/list-sales.dto';
 import { UpdateSaleDraftDto } from './dto/update-sale-draft.dto';
+import { loadCashPolicy } from '../cash/cash-policy';
 import { ValidateSaleDto } from './dto/validate-sale.dto';
 
 const SETTLEMENT_TOLERANCE_USD = 0.02;
@@ -1439,6 +1440,16 @@ export class SalesRepository {
             ? (options.cashSessionMissingErrorCode ?? 'CASH_SESSION_CLOSED_AFTER_OFFLINE_SALE')
             : 'CASH_SESSION_NOT_OPEN',
         );
+      }
+      if (!options.validatedAt) {
+        // Vente en ligne : la session doit dater de moins de CASH_MAX_SESSION_HOURS (24 h par défaut).
+        // Les ventes hors ligne rejouées (validatedAt fourni) ne sont pas concernées : elles ont été faites pendant la session.
+        const policy = await loadCashPolicy(client as any, user.tenantId);
+        const tooOld = await client.query(
+          `SELECT 1 FROM cash_sessions WHERE cash_session_id = $1 AND opened_at < CURRENT_TIMESTAMP - make_interval(hours => $2::int)`,
+          [session.rows[0].cash_session_id, Math.ceil(policy.maxSessionHours)],
+        );
+        if (tooOld.rows[0]) throw new Error('CASH_SESSION_TOO_OLD');
       }
       if (session.rows[0]) {
         activeCashSession = session.rows[0];

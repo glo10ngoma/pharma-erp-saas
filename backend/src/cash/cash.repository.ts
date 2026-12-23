@@ -10,6 +10,9 @@ import {
 import { CloseCashSessionDto } from './dto/close-cash-session.dto';
 import { CreateCashExpenseDto } from './dto/create-cash-expense.dto';
 import { OpenCashSessionDto } from './dto/open-cash-session.dto';
+import { CreateCashRegisterDto, UpdateCashRegisterDto } from './dto/cash-register.dto';
+import { ReviewCashSessionDto } from './dto/review-cash-session.dto';
+import { exceedsTolerance, loadCashPolicy } from './cash-policy';
 
 type Queryable = {
   query: <T = any>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>;
@@ -44,6 +47,13 @@ type CashSessionRow = {
   closing_difference_cdf: string | null;
   status: string;
   notes: string | null;
+  opening_balance_usd: string | null;
+  opening_balance_cdf: string | null;
+  review_status: string;
+  review_reason: string | null;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  review_note: string | null;
 };
 
 type CashMovementRow = {
@@ -102,7 +112,9 @@ export class CashRepository {
              cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
              cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
              cs.closing_difference_usd, cs.closing_difference_cdf,
-             cs.status, cs.notes
+             cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
       FROM cash_sessions cs
       JOIN sites s ON s.site_id = cs.site_id AND s.tenant_id = cs.tenant_id
       LEFT JOIN users u ON u.user_id = cs.user_id AND u.tenant_id = cs.tenant_id
@@ -131,7 +143,9 @@ export class CashRepository {
              cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
              cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
              cs.closing_difference_usd, cs.closing_difference_cdf,
-             cs.status, cs.notes
+             cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
       FROM cash_sessions cs
       JOIN sites s ON s.site_id = cs.site_id AND s.tenant_id = cs.tenant_id
       LEFT JOIN users u ON u.user_id = cs.user_id AND u.tenant_id = cs.tenant_id
@@ -166,7 +180,9 @@ export class CashRepository {
              cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
              cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
              cs.closing_difference_usd, cs.closing_difference_cdf,
-             cs.status, cs.notes
+             cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
       FROM cash_sessions cs
       JOIN sites s ON s.site_id = cs.site_id AND s.tenant_id = cs.tenant_id
       LEFT JOIN users u ON u.user_id = cs.user_id AND u.tenant_id = cs.tenant_id
@@ -186,10 +202,24 @@ export class CashRepository {
 
   async openSession(user: AuthUser, dto: OpenCashSessionDto, ipAddress?: string) {
     await this.assertSiteAllowed(user, dto.siteId);
-    if (dto.cashRegisterId) await this.assertCashRegister(user, dto.siteId, dto.cashRegisterId);
+    const explicitFund = dto.openingBalanceUsd !== undefined || dto.openingBalanceCdf !== undefined;
+    if (!explicitFund && dto.openingBalance === undefined) throw new BadRequestException('INVALID_OPENING_BALANCE');
     const workstation = dto.workstationId ? await this.assertWorkstation(user, dto.siteId, dto.workstationId) : null;
 
     return this.db.transaction(async (client) => {
+      const register = await this.resolveRegisterForOpen(client, user, dto.siteId, dto.cashRegisterId);
+      const registerBusy = await client.query<{ user_name: string | null }>(
+        `
+        SELECT u.full_name AS user_name
+        FROM cash_sessions cs
+        LEFT JOIN users u ON u.user_id = cs.user_id
+        WHERE cs.tenant_id = $1 AND cs.cash_register_id = $2 AND cs.status = 'OPEN'
+        LIMIT 1
+        `,
+        [user.tenantId, register.cash_register_id],
+      );
+      if (registerBusy.rows[0]) throw new ConflictException('CASH_REGISTER_SESSION_ALREADY_OPEN');
+
       if (!user.permissions.includes('sessions.multiple')) {
         const existing = await client.query<{ total: string }>(
           `
@@ -220,19 +250,23 @@ export class CashRepository {
         `
         INSERT INTO cash_sessions (
           tenant_id, site_id, user_id, cash_register_id, workstation_id, workstation_name,
-          opening_balance, status, notes, opened_ip_address, device_uuid
+          opening_balance, opening_balance_usd, opening_balance_cdf, status, notes, opened_ip_address, device_uuid
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 'OPEN', $8, $9, $10)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'OPEN', $10, $11, $12)
         RETURNING cash_session_id
         `,
         [
           user.tenantId,
           dto.siteId,
           user.userId,
-          dto.cashRegisterId ?? null,
+          register.cash_register_id,
           dto.workstationId ?? null,
           workstation?.workstation_name ?? null,
-          dto.openingBalance,
+          explicitFund
+            ? this.roundMoney(Number(register.currency_code === 'CDF' ? dto.openingBalanceCdf ?? 0 : dto.openingBalanceUsd ?? 0))
+            : this.roundMoney(Number(dto.openingBalance ?? 0)),
+          explicitFund ? this.roundMoney(Number(dto.openingBalanceUsd ?? 0)) : null,
+          explicitFund ? this.roundMoney(Number(dto.openingBalanceCdf ?? 0)) : null,
           dto.notes ?? null,
           ipAddress ?? null,
           dto.deviceUuid ?? null,
@@ -253,7 +287,10 @@ export class CashRepository {
           created.rows[0].cash_session_id,
           JSON.stringify({
             status: 'OPEN',
-            openingBalance: dto.openingBalance,
+            openingBalance: dto.openingBalance ?? null,
+            openingBalanceUsd: dto.openingBalanceUsd ?? null,
+            openingBalanceCdf: dto.openingBalanceCdf ?? null,
+            cashRegisterId: register.cash_register_id,
             workstationId: dto.workstationId ?? null,
             workstationName: workstation?.workstation_name ?? null,
           }),
@@ -281,7 +318,9 @@ export class CashRepository {
                cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
                cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
                cs.closing_difference_usd, cs.closing_difference_cdf,
-               cs.status, cs.notes
+               cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
         FROM cash_sessions cs
         LEFT JOIN cash_registers cr ON cr.cash_register_id = cs.cash_register_id AND cr.tenant_id = cs.tenant_id
         LEFT JOIN currencies cur ON cur.currency_id = cr.currency_id
@@ -314,7 +353,10 @@ export class CashRepository {
         [user.tenantId, id],
       );
 
-      const openingBalances = this.openingBalancesByCurrency(session.opening_balance, session.register_currency_code);
+      const openingBalances = this.openingBalancesByCurrency(session.opening_balance, session.register_currency_code, {
+        usd: session.opening_balance_usd,
+        cdf: session.opening_balance_cdf,
+      });
       const totalInUsd = Number(totals.rows[0]?.total_cash_in_usd ?? 0);
       const totalOutUsd = Number(totals.rows[0]?.total_cash_out_usd ?? 0);
       const totalInCdf = Number(totals.rows[0]?.total_cash_in_cdf ?? 0);
@@ -328,6 +370,12 @@ export class CashRepository {
       const legacyExpected = primaryCurrency === 'CDF' ? expectedCdf : expectedUsd;
       const legacyCounted = primaryCurrency === 'CDF' ? countedBalances.cdf : countedBalances.usd;
       const legacyDifference = primaryCurrency === 'CDF' ? differenceCdf : differenceUsd;
+      const policy = await loadCashPolicy(client, user.tenantId);
+      const needsReview = exceedsTolerance(differenceUsd, differenceCdf, policy);
+      const discrepancyReason = dto.discrepancyReason?.trim() || null;
+      if (needsReview && (!discrepancyReason || discrepancyReason.length < 3)) {
+        throw new BadRequestException('CASH_DISCREPANCY_REASON_REQUIRED');
+      }
 
       await client.query(
         `
@@ -346,7 +394,9 @@ export class CashRepository {
             validated_by = $12,
             validated_at = CURRENT_TIMESTAMP,
             closed_ip_address = $13,
-            notes = COALESCE($14, notes)
+            notes = COALESCE($14, notes),
+            review_status = $15,
+            review_reason = $16
         WHERE tenant_id = $1 AND cash_session_id = $2
         `,
         [
@@ -364,6 +414,8 @@ export class CashRepository {
           user.userId,
           ipAddress ?? null,
           dto.notes ?? null,
+          needsReview ? 'PENDING' : 'NOT_REQUIRED',
+          needsReview ? discrepancyReason : null,
         ],
       );
 
@@ -376,6 +428,8 @@ export class CashRepository {
         `,
         [user.tenantId, session.site_id, user.userId, id, JSON.stringify({
           status: 'CLOSED',
+          reviewStatus: needsReview ? 'PENDING' : 'NOT_REQUIRED',
+          discrepancyReason: needsReview ? discrepancyReason : null,
           expectedClosingBalance: legacyExpected,
           countedClosingBalance: legacyCounted,
           differenceAmount: legacyDifference,
@@ -497,6 +551,13 @@ export class CashRepository {
         [user.tenantId, operation.siteId, operation.userId, operation.workstationId],
       );
 
+      const activeRegisters = await client.query<{ cash_register_id: string }>(
+        `SELECT cash_register_id FROM cash_registers WHERE tenant_id = $1 AND site_id = $2 AND is_active = true LIMIT 2`,
+        [user.tenantId, operation.siteId],
+      );
+      // Rattachement automatique seulement s'il n'y a pas d'ambiguïté (une seule caisse active sur le site).
+      const offlineRegisterId = activeRegisters.rows.length === 1 ? activeRegisters.rows[0].cash_register_id : null;
+
       let cashSessionId = existing.rows[0]?.cash_session_id ?? null;
       let serverOpenedAt = existing.rows[0]?.opened_at?.toISOString?.() ?? null;
       if (!cashSessionId) {
@@ -506,13 +567,14 @@ export class CashRepository {
             tenant_id, site_id, user_id, cash_register_id, workstation_id, workstation_name,
             opening_balance, status, notes, opened_ip_address, device_uuid
           )
-          VALUES ($1, $2, $3, NULL, $4, $5, 0, 'OPEN', $6, NULL, $7)
+          VALUES ($1, $2, $3, $4, $5, $6, 0, 'OPEN', $7, NULL, $8)
           RETURNING cash_session_id, opened_at
           `,
           [
             user.tenantId,
             operation.siteId,
             operation.userId,
+            offlineRegisterId,
             operation.workstationId,
             workstation.workstation_name,
             `OFFLINE_OPEN:${operation.offlineCashReference}${operation.note ? ` | ${operation.note}` : ''}`,
@@ -618,7 +680,9 @@ export class CashRepository {
                cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
                cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
                cs.closing_difference_usd, cs.closing_difference_cdf,
-               cs.status, cs.notes
+               cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
         FROM cash_sessions cs
         WHERE cs.tenant_id = $1 AND cs.cash_session_id = $2
         FOR UPDATE OF cs
@@ -635,6 +699,9 @@ export class CashRepository {
       if (Math.abs(mismatchUsd) > 0.01 || Math.abs(mismatchCdf) > 0.01) {
         throw new BadRequestException('CASH_EXPECTED_BALANCE_MISMATCH');
       }
+
+      const offlinePolicy = await loadCashPolicy(client, user.tenantId);
+      const offlineNeedsReview = exceedsTolerance(operation.differenceUsd, operation.differenceCdf, offlinePolicy);
 
       await this.insertClosingDeclarationMovement(client, user, cashSessionId, operation, 'USD', operation.declaredClosingUsd);
       await this.insertClosingDeclarationMovement(client, user, cashSessionId, operation, 'CDF', operation.declaredClosingCdf);
@@ -663,7 +730,9 @@ export class CashRepository {
             closing_difference_cdf = $11,
             validated_by = $12,
             validated_at = CURRENT_TIMESTAMP,
-            notes = COALESCE($13, notes)
+            notes = COALESCE($13, notes),
+            review_status = $14,
+            review_reason = $15
         WHERE tenant_id = $1 AND cash_session_id = $2
         RETURNING closed_at,
                   expected_closing_balance_usd,
@@ -687,6 +756,8 @@ export class CashRepository {
           operation.differenceCdf,
           user.userId,
           operation.note ?? null,
+          offlineNeedsReview ? 'PENDING' : 'NOT_REQUIRED',
+          offlineNeedsReview ? (operation.note?.trim() || 'Écart déclaré hors ligne') : null,
         ],
       );
 
@@ -729,6 +800,258 @@ export class CashRepository {
     });
   }
 
+  async getPolicy(user: AuthUser) {
+    return loadCashPolicy(this.db as unknown as Parameters<typeof loadCashPolicy>[0], user.tenantId);
+  }
+
+  async suggestedFund(user: AuthUser, siteId: string, cashRegisterId?: string) {
+    await this.assertSiteAllowed(user, siteId);
+    const result = await this.db.query<{ cash_session_id: string; counted_usd: string | null; counted_cdf: string | null }>(
+      `
+      SELECT cash_session_id,
+             counted_closing_balance_usd AS counted_usd,
+             counted_closing_balance_cdf AS counted_cdf
+      FROM cash_sessions
+      WHERE tenant_id = $1 AND site_id = $2 AND status = 'CLOSED'
+        AND counted_closing_balance_usd IS NOT NULL
+        AND ($3::uuid IS NULL OR cash_register_id = $3::uuid)
+      ORDER BY closed_at DESC NULLS LAST
+      LIMIT 1
+      `,
+      [user.tenantId, siteId, cashRegisterId ?? null],
+    );
+    const row = result.rows[0];
+    return {
+      openingBalanceUsd: row ? Number(row.counted_usd ?? 0) : 0,
+      openingBalanceCdf: row ? Number(row.counted_cdf ?? 0) : 0,
+      fromCashSessionId: row?.cash_session_id ?? null,
+    };
+  }
+
+  async findRegisters(user: AuthUser, siteId?: string) {
+    const effectiveSiteId = user.siteId ?? siteId ?? null;
+    const result = await this.db.query<{
+      cash_register_id: string;
+      site_id: string;
+      register_code: string;
+      register_name: string;
+      currency_code: string | null;
+      is_active: boolean;
+      open_session_id: string | null;
+      open_user_name: string | null;
+      open_since: Date | null;
+    }>(
+      `
+      SELECT cr.cash_register_id, cr.site_id, cr.register_code, cr.register_name, cur.currency_code, cr.is_active,
+             os.cash_session_id AS open_session_id, u.full_name AS open_user_name, os.opened_at AS open_since
+      FROM cash_registers cr
+      LEFT JOIN currencies cur ON cur.currency_id = cr.currency_id
+      LEFT JOIN cash_sessions os ON os.cash_register_id = cr.cash_register_id AND os.tenant_id = cr.tenant_id AND os.status = 'OPEN'
+      LEFT JOIN users u ON u.user_id = os.user_id
+      WHERE cr.tenant_id = $1 AND ($2::uuid IS NULL OR cr.site_id = $2::uuid)
+      ORDER BY cr.site_id, cr.register_code
+      `,
+      [user.tenantId, effectiveSiteId],
+    );
+    return result.rows.map((row) => ({
+      cashRegisterId: row.cash_register_id,
+      siteId: row.site_id,
+      registerCode: row.register_code,
+      registerName: row.register_name,
+      currencyCode: row.currency_code ?? 'USD',
+      isActive: row.is_active,
+      openSessionId: row.open_session_id,
+      openUserName: row.open_user_name,
+      openSince: row.open_since,
+    }));
+  }
+
+  async createRegister(user: AuthUser, dto: CreateCashRegisterDto) {
+    await this.assertSiteAllowed(user, dto.siteId);
+    const created = await this.db.transaction(async (client) => {
+      const id = await this.insertRegister(client, user, dto.siteId, dto.registerName.trim(), dto.currencyCode ?? 'USD');
+      await client.query(
+        `
+        INSERT INTO audit_logs (tenant_id, site_id, user_id, table_name, record_id, action_type, new_value)
+        VALUES ($1, $2, $3, 'cash_registers', $4, 'INSERT', $5::jsonb)
+        `,
+        [user.tenantId, dto.siteId, user.userId, id, JSON.stringify({ registerName: dto.registerName.trim(), currencyCode: dto.currencyCode ?? 'USD' })],
+      );
+      return id;
+    });
+    const all = await this.findRegisters(user, dto.siteId);
+    return all.find((register) => register.cashRegisterId === created) ?? null;
+  }
+
+  async updateRegister(user: AuthUser, id: string, dto: UpdateCashRegisterDto) {
+    await this.db.transaction(async (client) => {
+      const current = await client.query<{ site_id: string; register_name: string; is_active: boolean }>(
+        `SELECT site_id, register_name, is_active FROM cash_registers WHERE tenant_id = $1 AND cash_register_id = $2 FOR UPDATE`,
+        [user.tenantId, id],
+      );
+      const register = current.rows[0];
+      if (!register) throw new NotFoundException('CASH_REGISTER_NOT_FOUND');
+      if (user.siteId && user.siteId !== register.site_id) throw new BadRequestException('SITE_NOT_ALLOWED');
+
+      if (dto.isActive === false && register.is_active) {
+        const open = await client.query<{ total: string }>(
+          `SELECT COUNT(*)::int AS total FROM cash_sessions WHERE tenant_id = $1 AND cash_register_id = $2 AND status = 'OPEN'`,
+          [user.tenantId, id],
+        );
+        if (Number(open.rows[0]?.total ?? 0) > 0) throw new ConflictException('CASH_REGISTER_IN_USE');
+      }
+      try {
+        await client.query(
+          `
+          UPDATE cash_registers
+          SET register_name = COALESCE($3, register_name),
+              is_active = COALESCE($4, is_active)
+          WHERE tenant_id = $1 AND cash_register_id = $2
+          `,
+          [user.tenantId, id, dto.registerName?.trim() ?? null, dto.isActive ?? null],
+        );
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') throw new ConflictException('CASH_REGISTER_NAME_ALREADY_EXISTS');
+        throw error;
+      }
+      await client.query(
+        `
+        INSERT INTO audit_logs (tenant_id, site_id, user_id, table_name, record_id, action_type, old_value, new_value)
+        VALUES ($1, $2, $3, 'cash_registers', $4, 'UPDATE', $5::jsonb, $6::jsonb)
+        `,
+        [
+          user.tenantId,
+          register.site_id,
+          user.userId,
+          id,
+          JSON.stringify({ registerName: register.register_name, isActive: register.is_active }),
+          JSON.stringify({ registerName: dto.registerName?.trim() ?? register.register_name, isActive: dto.isActive ?? register.is_active }),
+        ],
+      );
+    });
+    const rows = await this.findRegisters(user);
+    return rows.find((register) => register.cashRegisterId === id) ?? null;
+  }
+
+  async reviewSession(user: AuthUser, id: string, dto: ReviewCashSessionDto, ipAddress?: string) {
+    const note = dto.note?.trim() || null;
+    if (dto.decision === 'REJECTED' && (!note || note.length < 3)) throw new BadRequestException('CASH_REVIEW_NOTE_REQUIRED');
+    await this.db.transaction(async (client) => {
+      const locked = await client.query<{
+        site_id: string;
+        user_id: string;
+        status: string;
+        review_status: string;
+        closed_by_user: string | null;
+        workstation_id: string | null;
+        workstation_name: string | null;
+      }>(
+        `
+        SELECT site_id, user_id, status, review_status, validated_by AS closed_by_user, workstation_id, workstation_name
+        FROM cash_sessions
+        WHERE tenant_id = $1 AND cash_session_id = $2 AND ($3::uuid IS NULL OR site_id = $3::uuid)
+        FOR UPDATE
+        `,
+        [user.tenantId, id, user.siteId ?? null],
+      );
+      const session = locked.rows[0];
+      if (!session) throw new NotFoundException('CASH_SESSION_NOT_FOUND');
+      if (session.status !== 'CLOSED') throw new BadRequestException('CASH_SESSION_NOT_CLOSED');
+      if (session.review_status !== 'PENDING') throw new BadRequestException('CASH_REVIEW_NOT_PENDING');
+      // Contrôle à deux personnes : ni le caissier de la session, ni celui qui l'a clôturée ne peuvent valider l'écart.
+      if (session.user_id === user.userId || session.closed_by_user === user.userId) {
+        throw new BadRequestException('CASH_REVIEW_SAME_USER');
+      }
+      await client.query(
+        `
+        UPDATE cash_sessions
+        SET review_status = $3, reviewed_by = $4, reviewed_at = CURRENT_TIMESTAMP, review_note = $5
+        WHERE tenant_id = $1 AND cash_session_id = $2
+        `,
+        [user.tenantId, id, dto.decision, user.userId, note],
+      );
+      await client.query(
+        `
+        INSERT INTO audit_logs (
+          tenant_id, site_id, user_id, table_name, record_id, action_type, new_value, cash_session_id, workstation_id, workstation_name, ip_address
+        )
+        VALUES ($1, $2, $3, 'cash_sessions', $4, 'VALIDATE', $5::jsonb, $4, $6, $7, $8)
+        `,
+        [
+          user.tenantId,
+          session.site_id,
+          user.userId,
+          id,
+          JSON.stringify({ review: dto.decision, note }),
+          session.workstation_id,
+          session.workstation_name,
+          ipAddress ?? null,
+        ],
+      );
+    });
+    return this.findSessionById(user, id);
+  }
+
+  private async insertRegister(client: Queryable, user: AuthUser, siteId: string, name: string, currencyCode: 'USD' | 'CDF') {
+    const currencyId = await this.currencyIdByCode(client, currencyCode);
+    const next = await client.query<{ next: number }>(
+      `
+      SELECT COALESCE(MAX(NULLIF(regexp_replace(register_code, '\\D', '', 'g'), '')::int), 0) + 1 AS next
+      FROM cash_registers
+      WHERE tenant_id = $1 AND site_id = $2
+      `,
+      [user.tenantId, siteId],
+    );
+    try {
+      const created = await client.query<{ cash_register_id: string }>(
+        `
+        INSERT INTO cash_registers (tenant_id, site_id, register_code, register_name, currency_id, is_active)
+        VALUES ($1, $2, $3, $4, $5, true)
+        RETURNING cash_register_id
+        `,
+        [user.tenantId, siteId, `CAISSE-${next.rows[0]?.next ?? 1}`, name, currencyId],
+      );
+      return created.rows[0].cash_register_id;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') throw new ConflictException('CASH_REGISTER_NAME_ALREADY_EXISTS');
+      throw error;
+    }
+  }
+
+  /**
+   * Une session est toujours rattachée à une caisse. Si le site n'a qu'une caisse active, elle est choisie ;
+   * si le site n'en a aucune, « Caisse principale » est créée ; s'il y en a plusieurs, le choix est obligatoire.
+   */
+  private async resolveRegisterForOpen(client: Queryable, user: AuthUser, siteId: string, requestedId?: string) {
+    if (requestedId) {
+      const found = await client.query<{ cash_register_id: string; currency_code: string | null }>(
+        `
+        SELECT cr.cash_register_id, cur.currency_code
+        FROM cash_registers cr
+        LEFT JOIN currencies cur ON cur.currency_id = cr.currency_id
+        WHERE cr.tenant_id = $1 AND cr.site_id = $2 AND cr.cash_register_id = $3 AND cr.is_active = true
+        `,
+        [user.tenantId, siteId, requestedId],
+      );
+      if (!found.rows[0]) throw new BadRequestException('CASH_REGISTER_NOT_IN_TENANT');
+      return found.rows[0];
+    }
+    const active = await client.query<{ cash_register_id: string; currency_code: string | null }>(
+      `
+      SELECT cr.cash_register_id, cur.currency_code
+      FROM cash_registers cr
+      LEFT JOIN currencies cur ON cur.currency_id = cr.currency_id
+      WHERE cr.tenant_id = $1 AND cr.site_id = $2 AND cr.is_active = true
+      ORDER BY cr.register_code
+      `,
+      [user.tenantId, siteId],
+    );
+    if (active.rows.length === 1) return active.rows[0];
+    if (active.rows.length > 1) throw new BadRequestException('CASH_REGISTER_REQUIRED');
+    const id = await this.insertRegister(client, user, siteId, 'Caisse principale', 'USD');
+    return { cash_register_id: id, currency_code: 'USD' as string | null };
+  }
+
   private async findSessionById(user: AuthUser, id: string) {
     const result = await this.db.query<CashSessionRow>(
       `
@@ -742,7 +1065,9 @@ export class CashRepository {
              cs.counted_closing_balance_usd, cs.counted_closing_balance_cdf,
              cs.expected_closing_balance_usd, cs.expected_closing_balance_cdf,
              cs.closing_difference_usd, cs.closing_difference_cdf,
-             cs.status, cs.notes
+             cs.status, cs.notes,
+             cs.opening_balance_usd, cs.opening_balance_cdf,
+             cs.review_status, cs.review_reason, cs.reviewed_by, cs.reviewed_at, cs.review_note
       FROM cash_sessions cs
       JOIN sites s ON s.site_id = cs.site_id AND s.tenant_id = cs.tenant_id
       LEFT JOIN users u ON u.user_id = cs.user_id AND u.tenant_id = cs.tenant_id
@@ -932,8 +1257,12 @@ export class CashRepository {
   private toSession(row: CashSessionRow) {
     const registerCurrencyCode = row.register_currency_code ?? 'USD';
     const openingBalance = Number(row.opening_balance);
-    const openingBalanceUsd = registerCurrencyCode === 'CDF' ? 0 : openingBalance;
-    const openingBalanceCdf = registerCurrencyCode === 'CDF' ? openingBalance : 0;
+    const openingBalanceUsd = row.opening_balance_usd !== null && row.opening_balance_usd !== undefined
+      ? Number(row.opening_balance_usd)
+      : (registerCurrencyCode === 'CDF' ? 0 : openingBalance);
+    const openingBalanceCdf = row.opening_balance_cdf !== null && row.opening_balance_cdf !== undefined
+      ? Number(row.opening_balance_cdf)
+      : (registerCurrencyCode === 'CDF' ? openingBalance : 0);
     const expectedClosingBalanceUsd = row.expected_closing_balance_usd === null
       ? (registerCurrencyCode === 'CDF' ? 0 : Number(row.expected_closing_balance))
       : Number(row.expected_closing_balance_usd);
@@ -984,6 +1313,11 @@ export class CashRepository {
       closingDifferenceCdf,
       status: row.status,
       notes: row.notes,
+      reviewStatus: row.review_status ?? 'NOT_REQUIRED',
+      reviewReason: row.review_reason ?? null,
+      reviewedBy: row.reviewed_by ?? null,
+      reviewedAt: row.reviewed_at ?? null,
+      reviewNote: row.review_note ?? null,
     };
   }
 
@@ -1003,7 +1337,14 @@ export class CashRepository {
     };
   }
 
-  private openingBalancesByCurrency(openingBalance: string, registerCurrencyCode: string | null) {
+  private openingBalancesByCurrency(
+    openingBalance: string,
+    registerCurrencyCode: string | null,
+    explicit?: { usd: string | null; cdf: string | null },
+  ) {
+    if (explicit && (explicit.usd !== null || explicit.cdf !== null)) {
+      return { usd: Number(explicit.usd ?? 0), cdf: Number(explicit.cdf ?? 0) };
+    }
     const opening = Number(openingBalance);
     return {
       usd: registerCurrencyCode === 'CDF' ? 0 : opening,

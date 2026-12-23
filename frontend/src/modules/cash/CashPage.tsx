@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { CommentsPanel } from '../../components/CommentsPanel';
 import { activityService } from '../../services/activity.service';
 import { apiErrorMessage } from '../../services/apiError';
-import { cashService, CashMovement, CashSession } from '../../services/cash.service';
+import { cashService, CashMovement, CashRegister, CashSession } from '../../services/cash.service';
 import { Sale, salesService } from '../../services/sales.service';
 import { sitesService } from '../../services/sites.service';
 import { workstationsService } from '../../services/workstations.service';
@@ -71,7 +71,10 @@ export function CashPage() {
     return 'dashboard';
   }, [location.pathname]);
 
-  const [openingBalance, setOpeningBalance] = useState('0');
+  const [openingUsd, setOpeningUsd] = useState('0');
+  const [openingCdf, setOpeningCdf] = useState('0');
+  const [cashRegisterId, setCashRegisterId] = useState('');
+  const [discrepancyReason, setDiscrepancyReason] = useState('');
   const [workstationId, setWorkstationId] = useState('');
   const [expenseCategory, setExpenseCategory] = useState('Frais caisse');
   const [expenseDescription, setExpenseDescription] = useState('');
@@ -104,6 +107,25 @@ export function CashPage() {
     [current.data, selectedSiteId],
   );
   const sessionId = searchParams.get('sessionId') ?? '';
+  const policy = useQuery({ queryKey: ['cash-policy'], queryFn: async () => (await cashService.getPolicy()).data, staleTime: 5 * 60 * 1000 });
+  const registers = useQuery({
+    queryKey: ['cash-registers', selectedSiteId],
+    queryFn: async () => (await cashService.getRegisters(selectedSiteId || undefined)).data,
+    enabled: Boolean(selectedSiteId),
+  });
+  const activeRegisters = useMemo(() => (registers.data ?? []).filter((register) => register.isActive), [registers.data]);
+  const effectiveRegisterId = cashRegisterId || (activeRegisters.length === 1 ? activeRegisters[0].cashRegisterId : '');
+  const suggestedFund = useQuery({
+    queryKey: ['cash-suggested-fund', selectedSiteId, effectiveRegisterId],
+    queryFn: async () => (await cashService.getSuggestedFund(selectedSiteId, effectiveRegisterId || undefined)).data,
+    enabled: Boolean(selectedSiteId) && !currentSession,
+  });
+  useEffect(() => {
+    if (!suggestedFund.data) return;
+    setOpeningUsd(String(suggestedFund.data.openingBalanceUsd));
+    setOpeningCdf(String(suggestedFund.data.openingBalanceCdf));
+  }, [suggestedFund.data]);
+
   const defaultSession = currentSession ?? sessionsForSite[0] ?? null;
   const siteWorkstations = useMemo(
     () => (workstations.data ?? []).filter((item) => item.isActive && (!selectedSiteId || item.siteId === selectedSiteId)),
@@ -246,6 +268,8 @@ export function CashPage() {
   const canCreateExpense = permissions.includes('cash_expenses.create');
   const canCloseCash = permissions.includes('cash_sessions.close');
   const canReadSettlements = canReadCash;
+  const canReviewCash = permissions.includes('cash_sessions.validate');
+  const canManageRegisters = permissions.includes('cash_registers.create');
 
   const filteredMovementRows = useMemo(() => {
     const term = movementSearch.trim().toLowerCase();
@@ -337,12 +361,15 @@ export function CashPage() {
     queryClient.invalidateQueries({ queryKey: ['cash-sessions'] });
     queryClient.invalidateQueries({ queryKey: ['cash-movements'] });
     queryClient.invalidateQueries({ queryKey: ['sales', 'cash-view'] });
+    queryClient.invalidateQueries({ queryKey: ['cash-registers'] });
   }
 
   const open = useMutation({
     mutationFn: () => cashService.openSession({
       siteId: selectedSiteId,
-      openingBalance: Number(openingBalance),
+      openingBalanceUsd: Number(openingUsd || 0),
+      openingBalanceCdf: Number(openingCdf || 0),
+      cashRegisterId: effectiveRegisterId || undefined,
       workstationId: workstationId || undefined,
       deviceUuid: getOrCreateDeviceUuid(),
     }),
@@ -366,10 +393,12 @@ export function CashPage() {
       countedClosingBalance: Number(countedClosingBalanceUsd || 0),
       countedClosingBalanceUsd: Number(countedClosingBalanceUsd || 0),
       countedClosingBalanceCdf: Number(countedClosingBalanceCdf || 0),
+      discrepancyReason: discrepancyReason.trim() || undefined,
     }),
     onSuccess: () => {
       setCountedClosingBalanceUsd('');
       setCountedClosingBalanceCdf('');
+      setDiscrepancyReason('');
       refresh();
     },
   });
@@ -392,6 +421,11 @@ export function CashPage() {
   const loadingCore = sites.isLoading || sessions.isLoading || current.isLoading || (activeSession?.cashSessionId ? movements.isLoading : false);
   const loadError = sites.error || sessions.error || current.error || movements.error || sales.error;
   const sessionStatusClass = activeSession?.status === 'OPEN' ? 'status-badge draft-badge' : 'status-badge validated-badge';
+  const closeDiffUsd = roundMoney(Number(countedClosingBalanceUsd || 0) - movementMetrics.expectedUsd);
+  const closeDiffCdf = roundMoney(Number(countedClosingBalanceCdf || 0) - movementMetrics.expectedCdf);
+  const closeNeedsReason = (countedClosingBalanceUsd !== '' || countedClosingBalanceCdf !== '')
+    && (Math.abs(closeDiffUsd) > (policy.data?.toleranceUsd ?? 1) + 1e-9 || Math.abs(closeDiffCdf) > (policy.data?.toleranceCdf ?? 2300) + 1e-9);
+  const pendingReviews = useMemo(() => sessionsForSite.filter((session) => session.reviewStatus === 'PENDING'), [sessionsForSite]);
   const activeBalanceUsd = activeSession ? movementMetrics.expectedUsd : 0;
   const activeBalanceCdf = activeSession ? movementMetrics.expectedCdf : 0;
 
@@ -475,6 +509,18 @@ export function CashPage() {
                 ))}
               </ul>
             </section>
+          )}
+          {canReviewCash && pendingReviews.length > 0 && (
+            <CashReviewPanel sessions={pendingReviews} onDone={refresh} />
+          )}
+          {activeSession?.reviewStatus === 'PENDING' && !canReviewCash && (
+            <section className="card cash-stale-sessions" role="status">
+              <h2>Écart en attente de validation</h2>
+              <p className="muted-text">Cette session est clôturée avec un écart au-dessus de la tolérance. Le responsable doit le valider.</p>
+            </section>
+          )}
+          {canManageRegisters && selectedSiteId && (
+            <CashRegistersPanel siteId={selectedSiteId} registers={registers.data ?? []} onChanged={refresh} />
           )}
           <section className="card cash-quick-actions">
             <div className="cash-section-title">
@@ -585,10 +631,32 @@ export function CashPage() {
               {canOpenCash && (!currentSession || dashboardAction === 'open') && (
                 <form className="card form-grid cash-card-form" onSubmit={submitOpen}>
                   <h3>Ouvrir la caisse</h3>
+                  {activeRegisters.length > 1 && (
+                    <label>
+                      Caisse
+                      <select className="input" value={cashRegisterId} onChange={(event) => setCashRegisterId(event.target.value)} required>
+                        <option value="">Choisir une caisse</option>
+                        {activeRegisters.map((register) => (
+                          <option key={register.cashRegisterId} value={register.cashRegisterId} disabled={Boolean(register.openSessionId)}>
+                            {register.registerName}{register.openSessionId ? ` (ouverte par ${register.openUserName ?? 'un caissier'})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {activeRegisters.length === 1 && <p className="muted-text">Caisse : {activeRegisters[0].registerName}</p>}
+                  {activeRegisters.length === 0 && <p className="muted-text">Ce site n’a pas encore de caisse : « Caisse principale » sera créée à l’ouverture.</p>}
                   <label>
-                    Fond d'ouverture
-                    <input className="input" type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} />
+                    Fonds de caisse USD
+                    <input className="input" type="number" min="0" step="0.01" value={openingUsd} onChange={(event) => setOpeningUsd(event.target.value)} />
                   </label>
+                  <label>
+                    Fonds de caisse FC
+                    <input className="input" type="number" min="0" step="0.01" value={openingCdf} onChange={(event) => setOpeningCdf(event.target.value)} />
+                  </label>
+                  {suggestedFund.data?.fromCashSessionId && (
+                    <p className="muted-text">Fonds proposé : comptage de la dernière clôture. Corrigez-le si le fonds réel est différent.</p>
+                  )}
                   <label>
                     Poste de travail
                     <select className="input" value={workstationId} onChange={(event) => setWorkstationId(event.target.value)} required>
@@ -632,7 +700,18 @@ export function CashPage() {
                     Montant compte CDF
                     <input className="input" type="number" min="0" step="0.01" value={countedClosingBalanceCdf} onChange={(event) => setCountedClosingBalanceCdf(event.target.value)} />
                   </label>
-                  <button className="button" disabled={close.isPending || (countedClosingBalanceUsd === '' && countedClosingBalanceCdf === '')}>{close.isPending ? 'Fermeture...' : 'Fermer caisse'}</button>
+                  <p className="muted-text">
+                    Attendu : {formatMoney(movementMetrics.expectedUsd, 'USD')} et {formatMoney(movementMetrics.expectedCdf, 'CDF')}.
+                    Écart : {formatMoney(closeDiffUsd, 'USD')} et {formatMoney(closeDiffCdf, 'CDF')}.
+                  </p>
+                  {closeNeedsReason && (
+                    <label>
+                      Motif de l’écart (obligatoire)
+                      <textarea className="input" rows={3} maxLength={500} value={discrepancyReason} onChange={(event) => setDiscrepancyReason(event.target.value)} placeholder="Ex. : monnaie rendue en trop, erreur de comptage, billet refusé…" />
+                      <small className="muted-text">Au-delà de {formatMoney(policy.data?.toleranceUsd ?? 1, 'USD')} ou {formatMoney(policy.data?.toleranceCdf ?? 2300, 'CDF')}, l’écart doit être validé par le responsable.</small>
+                    </label>
+                  )}
+                  <button className="button" disabled={close.isPending || (countedClosingBalanceUsd === '' && countedClosingBalanceCdf === '') || (closeNeedsReason && discrepancyReason.trim().length < 3)}>{close.isPending ? 'Fermeture...' : 'Fermer caisse'}</button>
                   {close.isError && <p className="form-error">{apiErrorMessage(close.error)}</p>}
                 </form>
               )}
@@ -1371,4 +1450,79 @@ function formatSessionDuration(session: CashSession) {
 
 function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+
+function CashReviewPanel({ sessions, onDone }: { sessions: CashSession[]; onDone: () => void }) {
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const review = useMutation({
+    mutationFn: (payload: { id: string; decision: 'APPROVED' | 'REJECTED' }) =>
+      cashService.reviewSession(payload.id, { decision: payload.decision, note: notes[payload.id]?.trim() || undefined }),
+    onSuccess: onDone,
+  });
+  return (
+    <section className="card cash-review-panel">
+      <h2>Écarts à valider ({sessions.length})</h2>
+      <p className="muted-text">Sessions clôturées avec un écart au-dessus de la tolérance. Vous ne pouvez pas valider vos propres sessions.</p>
+      <ul>
+        {sessions.map((session) => (
+          <li key={session.cashSessionId}>
+            <div>
+              <strong>{session.userName ?? 'Caissier'}</strong> · {session.registerName ?? 'Caisse'} · fermée le {session.closedAt ? new Date(session.closedAt).toLocaleString('fr-FR') : '-'}
+              <div>Écart : {formatMoney(Number(session.closingDifferenceUsd ?? 0), 'USD')} · {formatMoney(Number(session.closingDifferenceCdf ?? 0), 'CDF')}</div>
+              <div className="muted-text">Motif du caissier : {session.reviewReason ?? '-'}</div>
+            </div>
+            <input
+              className="input"
+              placeholder="Note (obligatoire pour rejeter)"
+              value={notes[session.cashSessionId] ?? ''}
+              onChange={(event) => setNotes((current) => ({ ...current, [session.cashSessionId]: event.target.value }))}
+            />
+            <button className="button compact-button" disabled={review.isPending} onClick={() => review.mutate({ id: session.cashSessionId, decision: 'APPROVED' })}>Valider</button>
+            <button className="secondary-button compact-button" disabled={review.isPending} onClick={() => review.mutate({ id: session.cashSessionId, decision: 'REJECTED' })}>Rejeter</button>
+          </li>
+        ))}
+      </ul>
+      {review.isError && <p className="form-error">{apiErrorMessage(review.error)}</p>}
+    </section>
+  );
+}
+
+function CashRegistersPanel({ siteId, registers, onChanged }: { siteId: string; registers: CashRegister[]; onChanged: () => void }) {
+  const [name, setName] = useState('');
+  const create = useMutation({
+    mutationFn: () => cashService.createRegister({ siteId, registerName: name.trim() }),
+    onSuccess: () => { setName(''); onChanged(); },
+  });
+  const update = useMutation({
+    mutationFn: (payload: { id: string; registerName?: string; isActive?: boolean }) =>
+      cashService.updateRegister(payload.id, { registerName: payload.registerName, isActive: payload.isActive }),
+    onSuccess: onChanged,
+  });
+  return (
+    <section className="card cash-registers-panel">
+      <h2>Caisses du site ({registers.filter((register) => register.isActive).length} actives)</h2>
+      <p className="muted-text">Chaque caisse ne peut avoir qu’une session ouverte à la fois. Ajoutez une caisse par poste d’encaissement.</p>
+      <ul>
+        {registers.map((register) => (
+          <li key={register.cashRegisterId} className={register.isActive ? '' : 'is-inactive'}>
+            <strong>{register.registerName}</strong>
+            <span className="muted-text">{register.registerCode}{register.openSessionId ? ` · ouverte par ${register.openUserName ?? '?'}` : ''}{register.isActive ? '' : ' · désactivée'}</span>
+            <button className="secondary-button compact-button" disabled={update.isPending} onClick={() => {
+              const next = window.prompt('Nouveau nom de la caisse', register.registerName);
+              if (next && next.trim().length >= 2 && next.trim() !== register.registerName) update.mutate({ id: register.cashRegisterId, registerName: next.trim() });
+            }}>Renommer</button>
+            <button className="secondary-button compact-button" disabled={update.isPending} onClick={() => update.mutate({ id: register.cashRegisterId, isActive: !register.isActive })}>
+              {register.isActive ? 'Désactiver' : 'Réactiver'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form className="cash-registers-add" onSubmit={(event) => { event.preventDefault(); if (name.trim().length >= 2) create.mutate(); }}>
+        <input className="input" placeholder="Nom de la nouvelle caisse (ex. Caisse 2)" value={name} onChange={(event) => setName(event.target.value)} />
+        <button className="button compact-button" disabled={create.isPending || name.trim().length < 2}>Ajouter une caisse</button>
+      </form>
+      {(create.isError || update.isError) && <p className="form-error">{apiErrorMessage(create.error ?? update.error)}</p>}
+    </section>
+  );
 }

@@ -1338,3 +1338,14 @@ button, input, select, textarea {
 .cash-stale-sessions h2 { margin: 0 0 4px; }
 .cash-stale-sessions ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .cash-stale-sessions li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.cash-review-panel, .cash-registers-panel { display: grid; gap: 10px; }
+.cash-review-panel h2, .cash-registers-panel h2 { margin: 0; }
+.cash-review-panel ul, .cash-registers-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.cash-review-panel li { display: grid; grid-template-columns: 1fr minmax(180px, 280px) auto auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-soft); }
+.cash-registers-panel li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.cash-registers-panel li.is-inactive { opacity: 0.6; }
+.cash-registers-panel li strong { margin-right: auto; }
+.cash-registers-add { display: flex; gap: 10px; }
+.cash-registers-add .input { flex: 1; }
+@media (max-width: 900px) { .cash-review-panel li { grid-template-columns: 1fr; } }

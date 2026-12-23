@@ -30,7 +30,29 @@ export type CashSession = {
   closingDifferenceCdf?: number;
   status: string;
   notes: string | null;
+  cashRegisterId?: string | null;
+  reviewStatus?: 'NOT_REQUIRED' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewReason?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
 };
+
+export type CashRegister = {
+  cashRegisterId: string;
+  siteId: string;
+  registerCode: string;
+  registerName: string;
+  currencyCode: string;
+  isActive: boolean;
+  openSessionId: string | null;
+  openUserName: string | null;
+  openSince: string | null;
+};
+
+export type CashPolicy = { toleranceUsd: number; toleranceCdf: number; maxSessionHours: number };
+
+export type CashSuggestedFund = { openingBalanceUsd: number; openingBalanceCdf: number; fromCashSessionId: string | null };
 
 export type CashMovement = {
   cashMovementId: string;
@@ -61,4 +83,14 @@ export const cashService = {
   getMovements: (sessionId?: string) =>
     apiClient.get<CashMovement[]>('/cash/movements', { params: sessionId ? { sessionId } : undefined }),
   createExpense: (payload: Record<string, unknown>) => apiClient.post<CashMovement>('/cash/expenses', payload),
+  getPolicy: () => apiClient.get<CashPolicy>('/cash/policy'),
+  getSuggestedFund: (siteId: string, cashRegisterId?: string) =>
+    apiClient.get<CashSuggestedFund>('/cash/sessions/suggested-fund', { params: { siteId, cashRegisterId } }),
+  getRegisters: (siteId?: string) => apiClient.get<CashRegister[]>('/cash/registers', { params: siteId ? { siteId } : undefined }),
+  createRegister: (payload: { siteId: string; registerName: string; currencyCode?: 'USD' | 'CDF' }) =>
+    apiClient.post<CashRegister>('/cash/registers', payload),
+  updateRegister: (id: string, payload: { registerName?: string; isActive?: boolean }) =>
+    apiClient.patch<CashRegister>(`/cash/registers/${id}`, payload),
+  reviewSession: (id: string, payload: { decision: 'APPROVED' | 'REJECTED'; note?: string }) =>
+    apiClient.post<CashSession>(`/cash/sessions/${id}/review`, payload),
 };

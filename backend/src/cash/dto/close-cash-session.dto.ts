@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class CloseCashSessionDto {
   @ApiPropertyOptional({ description: 'Champ historique conserve pour retrocompatibilite.' })
@@ -24,4 +24,10 @@ export class CloseCashSessionDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({ description: "Motif de l'écart. Obligatoire si l'écart dépasse la tolérance de caisse." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  discrepancyReason?: string;
 }

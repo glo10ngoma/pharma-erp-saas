@@ -6,10 +6,23 @@ export class OpenCashSessionDto {
   @IsUUID()
   siteId: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Champ historique (devise de la caisse). Préférer openingBalanceUsd / openingBalanceCdf.' })
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  openingBalance: number;
+  openingBalance?: number;
+
+  @ApiPropertyOptional({ description: 'Fonds de caisse en USD.' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  openingBalanceUsd?: number;
+
+  @ApiPropertyOptional({ description: 'Fonds de caisse en FC.' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  openingBalanceCdf?: number;
 
   @ApiPropertyOptional()
   @IsOptional()

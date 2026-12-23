@@ -9,6 +9,8 @@ import { CashRepository } from './cash.repository';
 import { CloseCashSessionDto } from './dto/close-cash-session.dto';
 import { CreateCashExpenseDto } from './dto/create-cash-expense.dto';
 import { OpenCashSessionDto } from './dto/open-cash-session.dto';
+import { CreateCashRegisterDto, UpdateCashRegisterDto } from './dto/cash-register.dto';
+import { ReviewCashSessionDto } from './dto/review-cash-session.dto';
 
 @Injectable()
 export class CashService {
@@ -32,6 +34,30 @@ export class CashService {
 
   closeSession(user: AuthUser, id: string, dto: CloseCashSessionDto, ipAddress?: string) {
     return this.repository.closeSession(user, id, dto, ipAddress);
+  }
+
+  reviewSession(user: AuthUser, id: string, dto: ReviewCashSessionDto, ipAddress?: string) {
+    return this.repository.reviewSession(user, id, dto, ipAddress);
+  }
+
+  policy(user: AuthUser) {
+    return this.repository.getPolicy(user);
+  }
+
+  suggestedFund(user: AuthUser, siteId: string, cashRegisterId?: string) {
+    return this.repository.suggestedFund(user, siteId, cashRegisterId);
+  }
+
+  findRegisters(user: AuthUser, siteId?: string) {
+    return this.repository.findRegisters(user, siteId);
+  }
+
+  createRegister(user: AuthUser, dto: CreateCashRegisterDto) {
+    return this.repository.createRegister(user, dto);
+  }
+
+  updateRegister(user: AuthUser, id: string, dto: UpdateCashRegisterDto) {
+    return this.repository.updateRegister(user, id, dto);
   }
 
   findMovements(user: AuthUser, sessionId?: string) {
